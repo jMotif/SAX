@@ -14,7 +14,7 @@ This code is released under [GPL v.2.0](https://www.gnu.org/licenses/old-license
 
 **Also available in** [R](https://github.com/jMotif/jmotif-R), [Python (saxpy on PyPI)](https://pypi.org/project/saxpy/2.0.1/), [SAX-VSM](https://jmotif.github.io/sax-vsm_site/), and [GrammarViz 3.0](https://grammarviz2.github.io/grammarviz2_site/).
 
-**Published stack (Dec 2026):** jmotif **1.3.2** ([CRAN](https://cran.r-project.org/package=jmotif)) · saxpy **2.0.1** ([PyPI](https://pypi.org/project/saxpy/2.0.1/)) · jmotif-sax **2.0.2** · jmotif-gi **2.1.0** · sax-vsm **2.1.0** · GrammarViz **3.0.4** (all four on Maven Central).
+**Published stack (Dec 2026):** jmotif **1.3.2** ([CRAN](https://cran.r-project.org/package=jmotif)) · saxpy **2.0.1** ([PyPI](https://pypi.org/project/saxpy/2.0.1/)) · jmotif-sax **2.0.2** · jmotif-gi **2.1.0** · sax-vsm **2.1.0** · GrammarViz **3.0.5** (all four on Maven Central).
 
 ##### Cross-implementation alignment
 
