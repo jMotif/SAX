@@ -253,7 +253,7 @@ With the MINDIST strategy the parallel code discretizes with NONE first and prun
 
 ## Variable-length patterns: GrammarViz
 
-The motif and discord searches above work with a fixed window length. [GrammarViz](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)) finds recurrent and anomalous patterns of variable length. It combines symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, and runs in roughly linear time; on many series it is faster than HOT-SAX, but its results are not guaranteed to be exact.
+The motif and discord searches above work with a fixed window length. [GrammarViz](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)) finds recurrent and anomalous patterns of variable length. It combines symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, and runs in roughly linear time; on many series it is faster than HOT-SAX, but its results are not guaranteed to be exact. GrammarViz 3.0.6 is built on jmotif-sax 2.0.3.
 
 ## Cross-implementation alignment
 
@@ -264,7 +264,7 @@ Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the 
 * a value exactly on a breakpoint maps to the symbol above the cut;
 * discord search compares z-normalized subsequences and breaks distance ties by the lowest index.
 
-Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3 and jmotif 1.3.3 (R), discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
+Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R has the same fix; it was submitted to CRAN on 2026-12-03, and until CRAN accepts it, `install.packages("jmotif")` installs 1.3.2, which skips the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
 
 ## What's new
 
@@ -273,7 +273,7 @@ Because of these conventions, SAX words for values near a breakpoint, and discor
 * HOT-SAX and brute-force discord search consider the last window (start `n - w`), which was skipped both as a candidate and as a nearest neighbor; brute-force self-match exclusion is `|i - j| < w`, as in HOT-SAX, jmotif-R and saxpy. Results match saxpy's exact brute force on 300 random-walk cases.
 * HOT-SAX is about 3× faster: per-window mean and standard deviation are computed once, with the same arithmetic, so discords, NN distances and distance-call counts are unchanged.
 
-[CHANGELOG.md](CHANGELOG.md) lists the 2.x releases and the unreleased changes on master.
+[CHANGELOG.md](CHANGELOG.md) lists every release, with dates, and the unreleased changes on master.
 
 ### Earlier releases
 
@@ -291,6 +291,9 @@ Because of these conventions, SAX words for values near a breakpoint, and discor
   * HOT-SAX and brute-force discord search now compute distances on z-normalized subsequences, break ties by the lowest index, and exclude the trivial-match neighborhood of `±(windowSize - 1)`; reported discord positions/distances may differ from earlier releases
   * EMMA correctness fixes: removed an unsound early stop and added deterministic tie-breaking
   * parallel SAX: fixed an order-dependent seam merge and a single-thread crash; the result now matches the single-threaded conversion exactly
+
+`1.2.0`
+  * maintenance release: SLF4J 1.7.32, Logback 1.2.10, JUnit 4.13.2, JCommander 1.78; CI moved from Travis CI to GitHub Actions. `1.1.5`, tagged the day before, was not published to Maven Central
 
 `1.1.4`
   * fixing EMMA for a case of "tie": choosing a motif with the smallest variance
