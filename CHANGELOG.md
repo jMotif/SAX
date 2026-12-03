@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Discords:** HOT-SAX and brute-force search now consider the last window (start
+  `n - w`); it was skipped as a candidate and as a nearest neighbour, so a discord at
+  the series tail, or one whose true neighbour is the tail window, came out wrong.
+  Brute-force self-match exclusion is now `|i - j| < w` (was `<= w`), the same as
+  HOT-SAX, jmotif-R and saxpy. Results now match saxpy's exact brute force on 300
+  random-walk cases (was 8 HOT-SAX and 17 brute-force mismatches).
+
 ## [2.0.2] — 2026-07-22
 
 Maintenance and quality release on top of **2.0.1**. No public API changes.
