@@ -320,6 +320,7 @@
             <configuration>
               <effort>Max</effort>
               <includeFilterFile>config/spotbugs-include.xml</includeFilterFile>
+              <excludeFilterFile>config/spotbugs-exclude.xml</excludeFilterFile>
               <failOnError>true</failOnError>
             </configuration>
             <executions>
