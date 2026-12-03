@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Known false positives, excluded one by one with the reason.
+-->
+<FindBugsFilter>
+  <!--
+    IL_INFINITE_LOOP (SpotBugs 4.10+): StdRandom.gaussian() and poisson() are
+    rejection-sampling loops. Each pass draws a fresh uniform() value, so the
+    loop ends with probability 1; SpotBugs does not see the state change
+    through the static Random.
+  -->
+  <Match>
+    <Class name="net.seninp.util.StdRandom"/>
+    <Or>
+      <Method name="gaussian"/>
+      <Method name="poisson"/>
+    </Or>
+    <Bug pattern="IL_INFINITE_LOOP"/>
+  </Match>
+</FindBugsFilter>

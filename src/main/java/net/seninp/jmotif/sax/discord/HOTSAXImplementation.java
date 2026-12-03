@@ -2,7 +2,6 @@ package net.seninp.jmotif.sax.discord;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -81,15 +80,15 @@ public class HOTSAXImplementation {
       double nThreshold, Random rnd) throws Exception {
 
     // fix the start time
-    Date start = new Date();
+    long start = System.currentTimeMillis();
 
     // get the SAX transform done
     NormalAlphabet normalA = new NormalAlphabet();
     SAXRecords sax = sp.ts2saxViaWindow(series, windowSize, paaSize, normalA.getCuts(alphabetSize),
         strategy, nThreshold);
-    Date saxEnd = new Date();
+    long saxEnd = System.currentTimeMillis();
     LOGGER.debug("discretized in {}, words: {}, indexes: {}",
-        SAXProcessor.timeToString(start.getTime(), saxEnd.getTime()), sax.getRecords().size(),
+        SAXProcessor.timeToString(start, saxEnd), sax.getRecords().size(),
         sax.getIndexes().size());
 
     // fill the array for the outer loop
@@ -97,17 +96,17 @@ public class HOTSAXImplementation {
     for (SAXRecord sr : sax.getRecords()) {
       magicArray.add(new MagicArrayEntry(String.valueOf(sr.getPayload()), sr.getIndexes().size()));
     }
-    Date hashEnd = new Date();
+    long hashEnd = System.currentTimeMillis();
     LOGGER.debug("Magic array filled in : {}",
-        SAXProcessor.timeToString(saxEnd.getTime(), hashEnd.getTime()));
+        SAXProcessor.timeToString(saxEnd, hashEnd));
 
     DiscordRecords discords = getDiscordsWithMagic(series, sax, windowSize, magicArray,
         discordsNumToReport, nThreshold, rnd);
 
-    Date end = new Date();
+    long end = System.currentTimeMillis();
 
     LOGGER.debug("{} discords found in {}", discords.getSize(),
-        SAXProcessor.timeToString(start.getTime(), end.getTime()));
+        SAXProcessor.timeToString(start, end));
 
     return discords;
   }
@@ -133,10 +132,10 @@ public class HOTSAXImplementation {
       LOGGER.trace("currently known discords: {} out of {}", discords.getSize(),
           discordCollectionSize);
 
-      Date start = new Date();
+      long start = System.currentTimeMillis();
       DiscordRecord bestDiscord = findBestDiscordWithMagic(series, windowSize, sax, magicArray,
           visitRegistry, nThreshold, rnd);
-      Date end = new Date();
+      long end = System.currentTimeMillis();
 
       // if the discord is null we getting out of the search
       if (bestDiscord.getNNDistance() == 0.0D || bestDiscord.getPosition() == -1) {
@@ -147,7 +146,7 @@ public class HOTSAXImplementation {
 
       bestDiscord.setInfo(
           "position " + bestDiscord.getPosition() + ", NN distance " + bestDiscord.getNNDistance()
-              + ", elapsed time: " + SAXProcessor.timeToString(start.getTime(), end.getTime())
+              + ", elapsed time: " + SAXProcessor.timeToString(start, end)
               + ", " + bestDiscord.getInfo());
       LOGGER.debug("{}", bestDiscord.getInfo());
 
