@@ -171,7 +171,7 @@ public class MoviePrinter {
       // set the renderer
       //
       XYLineAndShapeRenderer xyRenderer = new XYLineAndShapeRenderer(true, false);
-      xyRenderer.setBaseStroke(new BasicStroke(3));
+      xyRenderer.setDefaultStroke(new BasicStroke(3));
 
       xyRenderer.setSeriesPaint(0, new Color(0, 0, 0));
       xyRenderer.setSeriesLinesVisible(0, true);
