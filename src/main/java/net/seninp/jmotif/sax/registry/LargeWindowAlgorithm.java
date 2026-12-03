@@ -18,14 +18,15 @@ public class LargeWindowAlgorithm implements SlidingWindowMarkerAlgorithm {
   @Override
   public void markVisited(VisitRegistry registry, int startPosition, int intervalLength) {
 
-    LOGGER.debug("marking as visited interval [{},{}]", +(startPosition - intervalLength),
+    LOGGER.debug("marking as visited interval [{},{})", startPosition - intervalLength + 1,
         startPosition + intervalLength);
 
     // mark the interval, this shall fit into the registry
     registry.markVisited(startPosition, startPosition + intervalLength);
 
-    // grow left
-    for (int i = 0; i <= intervalLength; i++) {
+    // grow left: the exclusion zone is +/-(intervalLength-1) around startPosition, i.e.
+    // [startPosition-intervalLength+1, startPosition+intervalLength), matching saxpy and jmotif-R
+    for (int i = 0; i < intervalLength; i++) {
       if (startPosition - i < 0) {
         break;
       }

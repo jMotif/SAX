@@ -38,10 +38,14 @@ public class BruteForceDiscordImplementation {
 
     DiscordRecords discords = new DiscordRecords();
 
-    // init new registry to the full length, but mark the end of it
+    // init new registry to the full length, but mark the positions past the last window start
+    // (length-windowSize) as visited: every window 0..length-windowSize is a candidate, the last
+    // one included (matches saxpy)
     //
     VisitRegistry globalTrackVisitRegistry = new VisitRegistry(series.length);
-    globalTrackVisitRegistry.markVisited(series.length - windowSize - 1, series.length);
+    if (windowSize > 1) {
+      globalTrackVisitRegistry.markVisited(series.length - windowSize + 1, series.length);
+    }
 
     int discordCounter = 0;
 
@@ -123,7 +127,8 @@ public class BruteForceDiscordImplementation {
       double[] candidateSeq = tsProcessor
           .znorm(tsProcessor.subseriesByCopy(series, outerIdx, outerIdx + windowSize), nThreshold);
       double nearestNeighborDistance = Double.MAX_VALUE;
-      VisitRegistry innerRegistry = new VisitRegistry(series.length - windowSize);
+      // one slot per window start 0..length-windowSize, the last window included
+      VisitRegistry innerRegistry = new VisitRegistry(series.length - windowSize + 1);
 
       int innerIdx;
       while (-1 != (innerIdx = innerRegistry.getNextRandomUnvisitedPosition())) { // inner loop
