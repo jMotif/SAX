@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.3] — 2026-12-03
+
 ### Fixed
 - **Discords:** HOT-SAX and brute-force search now consider the last window (start
   `n - w`); it was skipped as a candidate and as a nearest neighbour, so a discord at
