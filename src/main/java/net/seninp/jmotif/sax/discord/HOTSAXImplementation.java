@@ -5,8 +5,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
@@ -124,6 +122,9 @@ public class HOTSAXImplementation {
     // visit registry
     HashSet<Integer> visitRegistry = new HashSet<Integer>(windowSize * discordCollectionSize);
 
+    // per-window mean and standard deviation, computed once for the whole search
+    WindowStats stats = new WindowStats(series, windowSize);
+
     // we conduct the search until the number of discords is less than
     // desired
     //
@@ -134,7 +135,7 @@ public class HOTSAXImplementation {
 
       long start = System.currentTimeMillis();
       DiscordRecord bestDiscord = findBestDiscordWithMagic(series, windowSize, sax, magicArray,
-          visitRegistry, nThreshold, rnd);
+          visitRegistry, nThreshold, rnd, stats);
       long end = System.currentTimeMillis();
 
       // if the discord is null we getting out of the search
@@ -194,10 +195,15 @@ public class HOTSAXImplementation {
    */
   private static DiscordRecord findBestDiscordWithMagic(double[] series, int windowSize,
       SAXRecords sax, ArrayList<MagicArrayEntry> allWords, HashSet<Integer> discordRegistry,
-      double nThreshold, Random rnd) throws Exception {
+      double nThreshold, Random rnd, WindowStats stats) throws Exception {
 
     // prepare the visits array, note that there can't be more points to visit that in a SAX index
     int[] visitArray = new int[series.length];
+
+    // per-candidate "already visited" marks, reused across candidates: the marked indices are
+    // recorded in touched[] and cleared after each candidate (was a fresh HashSet<Integer>)
+    boolean[] alreadyVisited = new boolean[series.length];
+    int[] touched = new int[series.length];
 
     // init tracking variables
     int bestSoFarPosition = -1;
@@ -237,12 +243,15 @@ public class HOTSAXImplementation {
         // self-exclusion zone +/-(windowSize-1): the windows at exactly
         // +/-windowSize are non-overlapping and ARE valid NN candidates
         // (matches saxpy; previously this used +/-windowSize and excluded them).
-        int markStart = currentPos - windowSize + 1;
-        int markEnd = currentPos + windowSize - 1;
+        int markStart = Math.max(0, currentPos - windowSize + 1);
+        int markEnd = Math.min(series.length - 1, currentPos + windowSize - 1);
 
         // all the candidates we are not going to try
-        HashSet<Integer> alreadyVisited = new HashSet<Integer>(
-            IntStream.rangeClosed(markStart, markEnd).boxed().collect(Collectors.toList()));
+        int touchedCount = 0;
+        for (int i = markStart; i <= markEnd; i++) {
+          alreadyVisited[i] = true;
+          touched[touchedCount++] = i;
+        }
 
         // fix the current subsequence trace
         double[] currentCandidateSeq = tp
@@ -255,19 +264,18 @@ public class HOTSAXImplementation {
         for (Integer nextOccurrence : occurrences) {
 
           // just in case there is an overlap
-          if (alreadyVisited.contains(nextOccurrence)) {
+          int next = nextOccurrence;
+          if (alreadyVisited[next]) {
             continue;
           }
           else {
-            alreadyVisited.add(nextOccurrence);
+            alreadyVisited[next] = true;
+            touched[touchedCount++] = next;
           }
 
-          // get the subsequence and the distance
-          // double[] occurrenceSubsequence = tp.subseriesByCopy(series, nextOccurrence,
-          // nextOccurrence + windowSize);
-          // double dist = ed.distance(currentCandidateSeq, occurrenceSubsequence);
-          double dist = distance(currentCandidateSeq, series, nextOccurrence,
-              nextOccurrence + windowSize, nThreshold);
+          // the distance; abandoned early once it cannot beat the current NN
+          double dist = distance(currentCandidateSeq, series, next, stats, nThreshold,
+              nearestNeighborDist);
           distanceCalls++;
 
           // keep track of best so far distance
@@ -297,7 +305,7 @@ public class HOTSAXImplementation {
           int cIndex = 0;
           // every window start 0..length-windowSize, the last window included (matches saxpy)
           for (int i = 0; i <= series.length - windowSize; i++) {
-            if (!(alreadyVisited.contains(i))) {
+            if (!alreadyVisited[i]) {
               visitArray[cIndex] = i;
               cIndex++;
             }
@@ -320,11 +328,8 @@ public class HOTSAXImplementation {
             int randomPos = visitArray[cIndex];
             cIndex--;
 
-            // double[] randomSubsequence = tp.subseriesByCopy(series, randomPos,
-            // randomPos + windowSize);
-            // double dist = ed.distance(currentCandidateSeq, randomSubsequence);
-            double dist = distance(currentCandidateSeq, series, randomPos, randomPos + windowSize,
-                nThreshold);
+            double dist = distance(currentCandidateSeq, series, randomPos, stats, nThreshold,
+                nearestNeighborDist);
             distanceCalls++;
 
             // keep track
@@ -348,6 +353,11 @@ public class HOTSAXImplementation {
           } // while inner loop
 
         } // end of random search loop
+
+        // reset the marks for the next candidate
+        for (int i = 0; i < touchedCount; i++) {
+          alreadyVisited[touched[i]] = false;
+        }
 
         // Update on a strictly larger NN distance, or on an exact tie with a
         // smaller position -- a deterministic lowest-index tie-break so the
@@ -377,23 +387,77 @@ public class HOTSAXImplementation {
   }
 
   /**
-   * Calculates the Euclidean distance between two points. Don't use this unless you need that.
-   * 
-   * @param subseries The first subsequence -- ASSUMED TO BE Z-normalized.
-   * @param series The second point.
-   * @param from the initial index of the range to be copied, inclusive
-   * @param to the final index of the range to be copied, exclusive. (This index may lie outside the
-   * array.)
-   * @param nThreshold z-Normalization threshold.
-   * @return The Euclidean distance between z-Normalized versions of subsequences.
+   * Per-window mean and standard deviation, computed once per search with exactly the arithmetic
+   * of {@link TSProcessor#mean(double[])} and {@link TSProcessor#stDev(double[])}, so that
+   * {@code (x - mean) / sd} below reproduces {@link TSProcessor#znorm(double[], double)} bit for
+   * bit without copying or allocating a window per distance call.
    */
-  private static double distance(double[] subseries, double[] series, int from, int to,
-      double nThreshold) throws Exception {
-    double[] subsequence = tp.znorm(tp.subseriesByCopy(series, from, to), nThreshold);
-    Double sum = 0D;
-    for (int i = 0; i < subseries.length; i++) {
-      double tmp = subseries[i] - subsequence[i];
-      sum = sum + tmp * tmp;
+  static final class WindowStats {
+    final double[] mean;
+    final double[] sd;
+
+    WindowStats(double[] series, int windowSize) {
+      int n = Math.max(0, series.length - windowSize + 1);
+      this.mean = new double[n];
+      this.sd = new double[n];
+      double len = (double) windowSize;
+      for (int i = 0; i < n; i++) {
+        double num0 = 0D;
+        double sum = 0D;
+        for (int j = i; j < i + windowSize; j++) {
+          double v = series[j];
+          num0 = num0 + v * v;
+          sum = sum + v;
+        }
+        this.mean[i] = sum / len;
+        this.sd[i] = Math.sqrt((len * num0 - sum * sum) / (len * len));
+      }
+    }
+  }
+
+  /**
+   * The Euclidean distance between a z-normalized subsequence and the z-normalized window of
+   * {@code series} starting at {@code from}.
+   *
+   * <p>The sum is abandoned, returning {@link Double#POSITIVE_INFINITY}, once it provably exceeds
+   * {@code nnDistance}, the caller's current nearest-neighbour distance. The search loop never
+   * acts on such a distance (it neither lowers the NN distance nor beats the best-so-far, which
+   * is never above it), so results and distance-call counts are unchanged. The 1e-9 relative
+   * margin keeps rounding from abandoning a distance that would have tied or won.
+   *
+   * @param subseries The first subsequence -- ASSUMED TO BE Z-normalized.
+   * @param series The series.
+   * @param from the start of the second window.
+   * @param stats per-window mean and standard deviation of {@code series}.
+   * @param nThreshold z-Normalization threshold.
+   * @param nnDistance the current nearest-neighbour distance ({@code Double.MAX_VALUE} if none).
+   * @return the distance, or {@code Double.POSITIVE_INFINITY} if abandoned.
+   */
+  private static double distance(double[] subseries, double[] series, int from,
+      WindowStats stats, double nThreshold, double nnDistance) {
+    double limit = (nnDistance == Double.MAX_VALUE) ? Double.POSITIVE_INFINITY
+        : nnDistance * nnDistance * (1D + 1e-9);
+    double sd = stats.sd[from];
+    double sum = 0D;
+    if (sd < nThreshold) {
+      // a flat window z-normalizes to all zeros (as TSProcessor.znorm does)
+      for (int i = 0; i < subseries.length; i++) {
+        double tmp = subseries[i];
+        sum = sum + tmp * tmp;
+        if (sum > limit) {
+          return Double.POSITIVE_INFINITY;
+        }
+      }
+    }
+    else {
+      double mean = stats.mean[from];
+      for (int i = 0; i < subseries.length; i++) {
+        double tmp = subseries[i] - (series[from + i] - mean) / sd;
+        sum = sum + tmp * tmp;
+        if (sum > limit) {
+          return Double.POSITIVE_INFINITY;
+        }
+      }
     }
     return Math.sqrt(sum);
   }
