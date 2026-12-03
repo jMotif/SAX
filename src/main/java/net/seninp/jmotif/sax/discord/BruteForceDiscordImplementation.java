@@ -1,6 +1,5 @@
 package net.seninp.jmotif.sax.discord;
 
-import java.util.Date;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.seninp.jmotif.distance.EuclideanDistance;
@@ -52,12 +51,12 @@ public class BruteForceDiscordImplementation {
           discordCollectionSize);
 
       // mark start and number of iterations
-      Date start = new Date();
+      long start = System.currentTimeMillis();
 
       DiscordRecord bestDiscord = findBestDiscordBruteForce(series, windowSize,
           globalTrackVisitRegistry, nThreshold);
       bestDiscord.setPayload("#" + discordCounter);
-      Date end = new Date();
+      long end = System.currentTimeMillis();
 
       // if the discord is null we getting out of the search
       if (bestDiscord.getNNDistance() == 0.0D || bestDiscord.getPosition() == -1) {
@@ -68,7 +67,7 @@ public class BruteForceDiscordImplementation {
 
       bestDiscord.setInfo(
           "position " + bestDiscord.getPosition() + ", NN distance " + bestDiscord.getNNDistance()
-              + ", elapsed time: " + SAXProcessor.timeToString(start.getTime(), end.getTime())
+              + ", elapsed time: " + SAXProcessor.timeToString(start, end)
               + ", " + bestDiscord.getInfo());
       LOGGER.debug("{}", bestDiscord.getInfo());
 
@@ -101,7 +100,7 @@ public class BruteForceDiscordImplementation {
   private static DiscordRecord findBestDiscordBruteForce(double[] series, Integer windowSize,
       VisitRegistry globalRegistry, double nThreshold) throws Exception {
 
-    Date start = new Date();
+    long start = System.currentTimeMillis();
 
     long distanceCallsCounter = 0;
 
@@ -160,11 +159,11 @@ public class BruteForceDiscordImplementation {
       }
 
     }
-    Date firstDiscord = new Date();
+    long firstDiscord = System.currentTimeMillis();
 
     LOGGER.debug("best discord found at {}, best distance: {}, in {} distance calls: {}",
         bestSoFarPosition, bestSoFarDistance,
-        SAXProcessor.timeToString(start.getTime(), firstDiscord.getTime()), distanceCallsCounter);
+        SAXProcessor.timeToString(start, firstDiscord), distanceCallsCounter);
 
     DiscordRecord res = new DiscordRecord(bestSoFarPosition, bestSoFarDistance);
     res.setLength(windowSize);

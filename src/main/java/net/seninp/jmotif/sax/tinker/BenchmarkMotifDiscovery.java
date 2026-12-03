@@ -1,7 +1,6 @@
 package net.seninp.jmotif.sax.tinker;
 
 import java.io.Console;
-import java.util.Date;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.motif.EMMAImplementation;
@@ -33,17 +32,17 @@ public class BenchmarkMotifDiscovery {
       c.readLine();
     }
 
-    Date start = new Date();
+    long start = System.currentTimeMillis();
     // motifsBF = BruteForceMotifImplementation.series2BruteForceMotifs(series, MOTIF_SIZE,
     // MOTIF_RANGE, ZNORM_THRESHOLD);
     // System.out.println(motifsBF);
 
     MotifRecord motifsEMMA = EMMAImplementation.series2EMMAMotifs(series, MOTIF_SIZE, MOTIF_RANGE,
         PAA_SIZE, ALPHABET_SIZE, ZNORM_THRESHOLD);
-    Date end = new Date();
+    long end = System.currentTimeMillis();
 
     System.out.println(motifsEMMA);
 
-    System.out.println("done in " + SAXProcessor.timeToString(start.getTime(), end.getTime()));
+    System.out.println("done in " + SAXProcessor.timeToString(start, end));
   }
 }
