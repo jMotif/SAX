@@ -1,54 +1,14 @@
-Time series symbolic discretization (approximation) with SAX
-====
+# SAX — time series symbolic discretization in Java
 [![build](https://github.com/jMotif/SAX/actions/workflows/maven.yml/badge.svg)](https://github.com/jMotif/SAX/actions/workflows/maven.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/net.seninp/jmotif-sax)](https://central.sonatype.com/artifact/net.seninp/jmotif-sax)
 [![coverage](https://codecov.io/github/jMotif/SAX/graph/badge.svg?branch=master)](https://codecov.io/github/jMotif/SAX?branch=master)
-[![License](https://img.shields.io/github/license/jMotif/SAX)](https://www.gnu.org/licenses/gpl-2.0.html)
+[![License](https://img.shields.io/github/license/jMotif/SAX)](LICENSE.txt)
 
-This code is released under [GPL v.2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) and implements in Java:
-  * Symbolic Aggregate approXimation (i.e., SAX) toolkit stack [1]
-  * EMMA (Enumeration of Motifs through Matrix Approximation) algorithm for time series motif discovery [2]
-  * HOT-SAX - a time series anomaly (discord) discovery algorithm [3]
-  * time series bitmap-related routines [4]
-  
+A Java library that converts time series into strings with Symbolic Aggregate approXimation (SAX) [1] and builds on that representation: EMMA motif discovery [2], HOT-SAX discord (anomaly) discovery [3], and time series bitmaps [4]. It is released under [GPL v2.0](LICENSE.txt).
 
-**Also available in** [R](https://github.com/jMotif/jmotif-R), [Python (saxpy on PyPI)](https://pypi.org/project/saxpy/2.0.1/), [SAX-VSM](https://jmotif.github.io/sax-vsm_site/), and [GrammarViz 3.0](https://grammarviz2.github.io/grammarviz2_site/).
+**Also in:** R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/)) — related: [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src), [conformance tests](https://github.com/jMotif/jmotif-conformance)
 
-**Published stack (Dec 2026):** jmotif **1.3.2** ([CRAN](https://cran.r-project.org/package=jmotif)) · saxpy **2.0.1** ([PyPI](https://pypi.org/project/saxpy/2.0.1/)) · jmotif-sax **2.0.2** · jmotif-gi **2.1.0** · sax-vsm **2.1.0** · GrammarViz **3.0.5** (all four on Maven Central).
-
-##### Cross-implementation alignment
-
-As of 2.0.0 the Java, R, and Python ([saxpy](https://github.com/seninp/saxpy))
-implementations are kept aligned: the SAX stack (z-normalization, PAA, Gaussian
-breakpoints, symbol assignment) and the HOT-SAX / brute-force discord search
-produce the same results across all three to floating-point precision. The
-shared conventions are: z-normalization uses the **population** standard
-deviation (divide by `n`, matching the Matrix Profile / MASS convention);
-PAA uses fractional segment boundaries; a value exactly on a breakpoint maps to
-the symbol **above** the cut; and discord search compares **z-normalized**
-subsequences and breaks distance ties by the lowest index for reproducibility.
-The 2.0.0 discord/z-normalization fixes mean SAX words and discord positions
-near a breakpoint may differ from earlier releases (see the version notes).
-Automated cross-language verification lives in
-[jmotif-conformance](https://github.com/jMotif/jmotif-conformance).
-
-
-[1] Lin, J., Keogh, E., Patel, P., and Lonardi, S., 
-[*Finding Motifs in Time Series*](https://web.archive.org/web/2021/http://cs.gmu.edu/~jessica/Lin_motif.pdf), 
-The 2nd Workshop on Temporal Data Mining, the 8th ACM Int'l Conference on KDD (2002)
-
-[2] Patel, P., Keogh, E., Lin, J., Lonardi, S., 
-[*Mining Motifs in Massive Time Series Databases*](https://web.archive.org/web/2021/http://www.cs.gmu.edu/~jessica/publications/motif_icdm02.pdf), 
-In Proc. ICDM (2002)
-
-[3] Keogh, E., Lin, J., Fu, A.,
-[*HOT SAX: Efficiently finding the most unusual time series subsequence*](http://www.cs.ucr.edu/~eamonn/HOT%20SAX%20%20long-ver.pdf),
-In Proc. ICDM (2005)
-
-[4] Kumar, N., Lolla, V.N., Keogh, E.J., Lonardi, S. and Chotirat (Ann) Ratanamahatana,
-[Time-series Bitmaps: a Practical Visualization Tool for Working with Large Time Series Databases](http://www.cs.ucr.edu/~eamonn/time_series_bitmaps.pdf), In SDM 2005 Apr 21 (pp. 531-535).
-
-### Install
+## Install
 
 From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/packages)):
 
@@ -62,268 +22,307 @@ From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/pack
 
 Gradle: `implementation("net.seninp:jmotif-sax:2.0.2")`
 
-#### Citing this work:
+Requires Java 21 or newer.
 
-If you are using this implementation for your academic work, please cite our [Grammarviz 3.0 paper](https://dl.acm.org/citation.cfm?id=3051126&dl=ACM&coll=DL):
+## SAX in a nutshell
 
-[[Citation]](https://raw.githubusercontent.com/jMotif/SAX/master/citation.bib) Senin, P., Lin, J., Wang, X., Oates, T., Gandhi, S., Boedihardjo, A.P., Chen, C., Frankenstein, S.,  [*GrammarViz 3.0: Interactive Discovery of Variable-Length Time Series Patterns*](https://github.com/csdl/techreports/blob/master/techreports/2017/17-04/17-04.pdf), ACM Trans. Knowl. Discov. Data, February 2018.
-
-#### An alternative solution for recurrent and anomalous patterns detection:
-If you are interested in more advanced techniques for time series pattern discovery -- the kind that discovers recurrent and anomalous patterns of *variable length* -- see [GrammarViz 3.0](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)). Based on symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, it finds variable-length motifs and anomalies in roughly linear time — faster than HOT-SAX on many series, though exactness is not guaranteed.
-
-0.0 SAX transform in a nutshell
-------------
-SAX is used to transform a sequence of rational numbers (i.e., a time series) into a sequence of letters (i.e., a string). An illustration of a time series of 128 points converted into the word of 8 letters:
+SAX transforms a sequence of real numbers (a time series) into a sequence of letters (a string). The illustration shows a time series of 128 points converted into a word of 8 letters:
 
 ![SAX in a nutshell](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/sax_transform.png)
 
-As discretization is probably the most used transformation in data mining, SAX has been widely used throughout the field. Find more information about SAX at its authors pages: [SAX overview by Jessica Lin](https://web.archive.org/web/2021/http://cs.gmu.edu/~jessica/sax.htm), [Eamonn Keogh's SAX page](https://www.cs.ucr.edu/~eamonn/SAX.htm), or at [sax-vsm wiki page](https://jmotif.github.io/sax-vsm_site/algorithm/sax/).
+SAX is widely used in time series data mining. More about it on the authors' pages, [SAX overview by Jessica Lin](https://web.archive.org/web/2021/http://cs.gmu.edu/~jessica/sax.htm) and [Eamonn Keogh's SAX page](https://www.cs.ucr.edu/~eamonn/SAX.htm), and on the [SAX-VSM site](https://jmotif.github.io/sax-vsm_site/algorithm/sax/).
 
-1.0 Building
-------------
-The code is written in Java and I use maven to build it. Use the profile `single` to build an executable jar containing all the dependencies:
-	
-	$ mvn package -P single
-	
-	[INFO] Scanning for projects...
-	[INFO] ------------------------------------------------------------------------
-	[INFO] Building jmotif-sax
-	[INFO]    task-segment: [package]
-	
-	...
-	
-	[INFO] Building jar: target/jmotif-sax-2.0.2-jar-with-dependencies.jar
-	[INFO] ------------------------------------------------------------------------
-	[INFO] BUILD SUCCESSFUL
+## Building
 
-2.0 Time series to SAX conversion using CLI
-------------
-The jar file can be used to convert a time series (represented as a single-column text file) to SAX via sliding window in command line:
+The build uses Maven. The `single` profile also builds an executable jar with all dependencies:
 
-	$ java -jar target/jmotif-sax-2.0.2-jar-with-dependencies.jar
-	Usage: <main class> [options] 
-  	Options:
-    		--alphabet_size, -a
-    		   SAX alphabet size, Default: 3
-    		--data, -d
-    		   The input file name
-    		--out, -o
-       		   The output file name
-    		--strategy
-       		   SAX numerosity reduction strategy
-       		   Default: EXACT, Possible Values: [NONE, EXACT, MINDIST]
-    		--threads, -t
-       		   number of threads to use, Default: 1
-    		--threshold
-       		   SAX normalization threshold, Default: 0.01
-    		--window_size, -w
-       		   SAX sliding window size, Default: 30
-    		--word_size, -p
-       		   SAX PAA word size, Default: 4
+```
+$ mvn package -P single
+```
 
-When run, it prints the time series point index and a corresponding word:
+This writes `target/jmotif-sax-<version>.jar` and `target/jmotif-sax-<version>-jar-with-dependencies.jar`.
 
- 	$ java -jar "target/jmotif-sax-2.0.2-jar-with-dependencies.jar" \ 
- 	                      -d src/resources/test-data/ecg0606_1.csv -o test.txt
- 	$ head test.txt
- 	0, aabc
-	8, aacc
-	13, abcc
-	20, abcb
-	...
+## Command line: time series to SAX
 
-3.0 API usage
-------------	
-There are two classes implementing end-to-end workflow for SAX. These are [TSProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/TSProcessor.java) (implements time series-related functions) and [SAXProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/SAXProcessor.java) (implements the discretization). Below are typical use scenarios:
+The executable jar converts a time series (a single-column text file) to SAX words via a sliding window. Run without arguments, it prints the options:
 
-#### 3.1 Discretizing time-series *by chunking*:
+```
+$ java -jar target/jmotif-sax-*-jar-with-dependencies.jar
+Usage: <main class> [options]
+  Options:
+    --alphabet_size, -a
+      SAX alphabet size
+      Default: 3
+    --data, -d
+      The input file name
+    --out, -o
+      The output file name
+    --strategy
+      SAX numerosity reduction strategy
+      Default: EXACT
+      Possible Values: [NONE, EXACT, MINDIST]
+    --threads, -t
+      number of threads to use
+      Default: 1
+    --threshold
+      SAX normalization threshold
+      Default: 0.01
+    --window_size, -w
+      SAX sliding window size
+      Default: 30
+    --word_size, -p
+      SAX PAA word size
+      Default: 4
+```
 
-	// instantiate classes
-	NormalAlphabet na = new NormalAlphabet();
-	SAXProcessor sp = new SAXProcessor();
-	
-	// read the input file
-	double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
-	
-	// perform the discretization
-	SAXRecords res = sp.ts2saxByChunking(ts, paaSize, na.getCuts(alphabetSize), nThreshold);
+The output file lists each window's start index and its SAX word:
 
-	// print the output
-	System.out.println(res.getSAXString(""));
+```
+$ java -jar target/jmotif-sax-*-jar-with-dependencies.jar \
+    -d src/resources/test-data/ecg0606_1.csv -o test.txt
+$ head -4 test.txt
+0, aabc
+8, aacc
+14, abcc
+20, abcb
+```
 
-#### 3.2 Discretizing time-series *via sliding window*:
+The jar bundles no SLF4J backend, so SLF4J prints a "No SLF4J providers were found" warning to stderr; the conversion is unaffected.
 
-	// instantiate classes
-	NormalAlphabet na = new NormalAlphabet();
-	SAXProcessor sp = new SAXProcessor();
-	
-	// read the input file
-	double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
-	
-	// perform the discretization
-	SAXRecords res = sp.ts2saxViaWindow(ts, slidingWindowSize, paaSize, 
-		na.getCuts(alphabetSize), nrStrategy, nThreshold);
+## API usage
 
-	// print the output
-	Set<Integer> index = res.getIndexes();
-	for (Integer idx : index) {
-		System.out.println(idx + ", " + String.valueOf(res.getByIndex(idx).getPayload()));
-	}
+Two classes implement the end-to-end SAX workflow: [TSProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/TSProcessor.java) (time series functions) and [SAXProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/SAXProcessor.java) (discretization). The examples below read `src/resources/test-data/ecg0606_1.csv` (2,300 points) from this repository; the classes live in the `net.seninp.jmotif.sax` package and its `alphabet`, `datastructure`, `discord`, `motif`, `parallel`, and `registry` subpackages.
 
-#### 3.3 Multi-threaded discretization *via sliding window*:
+### Discretizing a time series by chunking
 
-	// instantiate classes
-	NormalAlphabet na = new NormalAlphabet();
-	SAXProcessor sp = new SAXProcessor();
-  
-	// read the input file
-	double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
+```java
+NormalAlphabet na = new NormalAlphabet();
+SAXProcessor sp = new SAXProcessor();
 
-	// perform the discretization using 8 threads
-	ParallelSAXImplementation ps = new ParallelSAXImplementation();
-	SAXRecords res = ps.process(ts, 8, slidingWindowSize, paaSize, alphabetSize, 
-		nrStrategy, nThreshold);
+double[] ts = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
 
-	// print the output
-	Set<Integer> index = res.getIndexes();
-	for (Integer idx : index) {
-		System.out.println(idx + ", " + String.valueOf(res.getByIndex(idx).getPayload()));
-	}
+// whole series -> 10 PAA segments -> 10 letters from a 4-letter alphabet
+SAXRecords res = sp.ts2saxByChunking(ts, 10, na.getCuts(4), 0.01);
 
-#### 3.4 Time series motif (recurrent pattern) discovery
+System.out.println(res.getSAXString(""));
+```
 
-Class [EMMAImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/motif/EMMAImplementation.java) implements a method for getting the most frequent structural patterns with EMMA algorithm:
+prints `bccbbccbbc`.
 
-	// read the data
-	double[] series = TSProcessor.readFileColumn(DATA_FNAME, 0, 0);
-	
-	// find the best motif with EMMA
-	MotifRecord motifsEMMA = EMMAImplementation.series2EMMAMotifs(series, MOTIF_SIZE, 
-					MOTIF_RANGE, PAA_SIZE, ALPHABET_SIZE, ZNORM_THRESHOLD);
-        		
-	// print motifs
-	System.out.println(motifsEMMA);
-			
-Class [SAXRecords](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/datastructure/SAXRecords.java) implements a method for getting the most frequent SAX words:
+### Discretizing a time series via a sliding window
 
-	// read the data
-	double[] series = TSProcessor.readFileColumn(DATA_FNAME, 0, 0);
-	
-	// instantiate classes
-	Alphabet na = new NormalAlphabet();
-	SAXProcessor sp = new SAXProcessor();
-	
-	// perform discretization
-	saxData = sp.ts2saxViaWindow(series, WIN_SIZE, PAA_SIZE, na.getCuts(ALPHABET_SIZE),
-        		NR_STRATEGY, NORM_THRESHOLD);
-        		
-	// get the list of 10 most frequent SAX words
-	ArrayList<SAXRecord> motifs = saxData.getSimpleMotifs(10);
-	SAXRecord topMotif = motifs.get(0);
-        
-	// print motifs
-	System.out.println("top motif " + String.valueOf(topMotif.getPayload()) + " seen " + 
-    	   		topMotif.getIndexes().size() + " times.");
+```java
+NormalAlphabet na = new NormalAlphabet();
+SAXProcessor sp = new SAXProcessor();
 
-#### 3.5 Time series anomaly detection using brute-force search
+double[] ts = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
 
-The [BruteForceDiscordImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/discord/BruteForceDiscordImplementation.java) class implements a brute-force search for discords, which is intended to be used as a reference in tests (HOTSAX and NONE yield exactly the same discords).
+// window 30, PAA 4, alphabet 3, EXACT numerosity reduction, z-normalization threshold 0.01
+SAXRecords res = sp.ts2saxViaWindow(ts, 30, 4, na.getCuts(3),
+    NumerosityReductionStrategy.EXACT, 0.01);
 
- 	discordsBruteForce = BruteForceDiscordImplementation.series2BruteForceDiscords(series, 
- 	   WIN_SIZE, DISCORDS_TO_TEST, new LargeWindowAlgorithm(), NORM_THRESHOLD);
-        
-        for (DiscordRecord d : discordsBruteForce) {
-           System.out.println("brute force discord " + d.toString());
-        }
+for (Integer idx : res.getAllIndices()) {
+  System.out.println(idx + ", " + String.valueOf(res.getByIndex(idx).getPayload()));
+}
+```
 
-#### 3.6 Time series anomaly (discord) discovery using HOTSAX
+The output matches the command-line example above (`0, aabc`, `8, aacc`, `14, abcc`, ...). `getAllIndices()` returns the indexes sorted; `getIndexes()` returns them unordered.
 
-The [HOTSAXImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/discord/HOTSAXImplementation.java) class implements a HOTSAX algorithm for time series discord discovery:
+### Multi-threaded discretization via a sliding window
 
-      discordsHOTSAX = HOTSAXImplementation.series2Discords(series, DISCORDS_TO_TEST, WIN_SIZE,
-          PAA_SIZE, ALPHABET_SIZE, STRATEGY, NORM_THRESHOLD);
-          
-      for (DiscordRecord d : discordsHOTSAX) {
-        System.out.println("hotsax hash discord " + d.toString());
-      }
+```java
+double[] ts = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
 
-For HOT-SAX, use `NumerosityReductionStrategy.NONE` for exact discord search. Other numerosity-reduction strategies can speed the search but may change the result.
+// same parameters as above, 8 threads
+ParallelSAXImplementation ps = new ParallelSAXImplementation();
+SAXRecords res;
+try {
+  res = ps.process(ts, 8, 30, 4, 3, NumerosityReductionStrategy.EXACT, 0.01);
+}
+finally {
+  ps.shutdown(); // stops the worker pool; without it the JVM does not exit
+}
 
-The library source code has examples (tests) for using these [here](https://github.com/jMotif/SAX/blob/master/src/test/java/net/seninp/jmotif/sax/discord/TestDiscordDiscoveryNONE.java) and [here](https://github.com/jMotif/SAX/blob/master/src/test/java/net/seninp/jmotif/sax/discord/TestDiscordDiscoveryEXACT.java).
-	
-4.0 Time series bitmap
-------------
-The library also implements simple routines to convert a time series to bitmap following [4]. Here is an example of six datasets from the paper:
+for (Integer idx : res.getAllIndices()) {
+  System.out.println(idx + ", " + String.valueOf(res.getByIndex(idx).getPayload()));
+}
+```
+
+The result is identical to the single-threaded conversion.
+
+### Motif (recurrent pattern) discovery
+
+[EMMAImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/motif/EMMAImplementation.java) finds the most frequent fixed-length pattern with the EMMA algorithm:
+
+```java
+double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
+
+// motif length 100, similarity range 1.5, PAA 6, alphabet 4, z-normalization threshold 0.01
+MotifRecord motif = EMMAImplementation.series2EMMAMotifs(series, 100, 1.5, 6, 4, 0.01);
+
+System.out.println(motif);
+```
+
+```
+MotifRecord [location=1761, freq=26, occurrences=[139, 140, 141, 584, 585, 586, 730, 731, 732, 877, 878, 1021, 1166, 1313, 1314, 1462, 1463, 1464, 1611, 1612, 1613, 1907, 1908, 1909, 2194, 2195]]
+```
+
+[SAXRecords](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/datastructure/SAXRecords.java) returns the most frequent SAX words:
+
+```java
+double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
+
+Alphabet na = new NormalAlphabet();
+SAXProcessor sp = new SAXProcessor();
+SAXRecords saxData = sp.ts2saxViaWindow(series, 100, 3, na.getCuts(3),
+    NumerosityReductionStrategy.EXACT, 0.01);
+
+// the 10 most frequent SAX words
+ArrayList<SAXRecord> motifs = saxData.getSimpleMotifs(10);
+SAXRecord topMotif = motifs.get(0);
+
+System.out.println("top motif " + String.valueOf(topMotif.getPayload()) + " seen "
+    + topMotif.getIndexes().size() + " times.");
+```
+
+prints `top motif bbb seen 74 times.`
+
+### Discord (anomaly) discovery by brute-force search
+
+[BruteForceDiscordImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/discord/BruteForceDiscordImplementation.java) compares every window with every other one. It serves as the reference in tests: HOT-SAX with the `NONE` strategy finds the same discords.
+
+```java
+double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
+
+// window 100, three discords, z-normalization threshold 0.01
+DiscordRecords discords = BruteForceDiscordImplementation.series2BruteForceDiscords(series,
+    100, 3, new LargeWindowAlgorithm(), 0.01);
+
+for (DiscordRecord d : discords) {
+  System.out.println("discord at " + d.getPosition() + ", NN distance " + d.getNNDistance());
+}
+```
+
+```
+discord at 430, NN distance 5.279080006170648
+discord at 318, NN distance 4.175756357304875
+discord at 2080, NN distance 2.3929983241637354
+```
+
+### Discord (anomaly) discovery with HOT-SAX
+
+[HOTSAXImplementation](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/discord/HOTSAXImplementation.java) implements the HOT-SAX algorithm:
+
+```java
+double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606_1.csv", 0, 0);
+
+// three discords; window 100, PAA 3, alphabet 3, NONE for exact search
+DiscordRecords discords = HOTSAXImplementation.series2Discords(series, 3, 100, 3, 3,
+    NumerosityReductionStrategy.NONE, 0.01);
+
+for (DiscordRecord d : discords) {
+  System.out.println("discord at " + d.getPosition() + ", NN distance " + d.getNNDistance());
+}
+```
+
+prints the same three discords as the brute-force search, with far fewer distance computations.
+
+Use `NumerosityReductionStrategy.NONE` for an exact discord search. The other strategies can speed up the search but may change the result. The tests [TestDiscordDiscoveryNONE](https://github.com/jMotif/SAX/blob/master/src/test/java/net/seninp/jmotif/sax/discord/TestDiscordDiscoveryNONE.java) and [TestDiscordDiscoveryEXACT](https://github.com/jMotif/SAX/blob/master/src/test/java/net/seninp/jmotif/sax/discord/TestDiscordDiscoveryEXACT.java) show both searches side by side.
+
+## Time series bitmaps
+
+The library also converts a time series to a bitmap following [4]. Here are six datasets from the paper:
+
 ![Six "normal" datasets](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/bitmap/normal_datasets.png)
 
-which were converted into the bigram frequencies tables and colored with Jet palette:
+converted into bigram frequency tables and colored with the Jet palette:
 
 ![Six "normal" datasets as bitmaps](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/bitmap/normal_datasets_bitmap.png)
 
-and then clustered (`hc`, `ave`) based on the bigram occurrence frequencies (`euclidean`):
+and then clustered (`hc`, `ave`) by their bigram frequencies (`euclidean`):
 
 ![Six "normal" datasets clustered via bitmap](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/bitmap/normal_datasets_clustering.png)
 
-5.0 Threaded performance
-------------	
-The plot shows the speedup achieved when using the parallelized SAX version on the dataset [`300_signal1.txt`](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/test-data/300_signal1.txt) of length 536,976 points. Parameters used in the experiment: sliding window size 200, PAA size 11, alphabet size 7, and three different NR strategies.
+## Threaded performance
 
-With the MINDIST numerosity-reduction strategy, the parallelized code discretizes with NONE first and prunes second. The 7+ CPU points on the plot below may reflect uneven server load during the benchmark run.
+The plot shows the speedup of the parallel SAX conversion on [`300_signal1.txt`](https://raw.githubusercontent.com/jMotif/SAX/master/src/resources/test-data/300_signal1.txt), a series of 536,976 points, with sliding window 200, PAA size 11, alphabet size 7, and three numerosity reduction strategies.
+
+With the MINDIST strategy the parallel code discretizes with NONE first and prunes second. The points for 7 and more CPUs may reflect uneven server load during the benchmark.
 
 ![Performance plot](https://raw.githubusercontent.com/jMotif/SAX/master/src/RCode/performance/profiling.png)
 
-## Made with Aloha!
-![Made with Aloha!](https://raw.githubusercontent.com/GrammarViz2/grammarviz2_src/master/src/resources/assets/aloha.jpg)
+## Variable-length patterns: GrammarViz
 
-#### Versions:
-`2.0.2`
-  * quality release: PMD + SpotBugs static-analysis gate, resource-leak fixes, `approximationDistance` z-norm threshold made consistent with `znorm()`, `TSProcessor` boxing removed in hot paths
-  * `logback-classic` is now **test** scope only -- runtime logging backend is the caller's choice
+The motif and discord searches above work with a fixed window length. [GrammarViz](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)) finds recurrent and anomalous patterns of variable length. It combines symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, and runs in roughly linear time; on many series it is faster than HOT-SAX, but its results are not guaranteed to be exact.
+
+## Cross-implementation alignment
+
+Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the same HOT-SAX and brute-force discords, to floating-point precision. The shared conventions:
+
+* z-normalization uses the population standard deviation (divide by `n`);
+* PAA uses fractional segment boundaries;
+* a value exactly on a breakpoint maps to the symbol above the cut;
+* discord search compares z-normalized subsequences and breaks distance ties by the lowest index.
+
+Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. One known gap remains in the released versions: jmotif-sax 2.0.2 and jmotif 1.3.2 (R) skip the last window in discord search, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ from saxpy. Both master branches have the fix ([CHANGELOG.md](CHANGELOG.md)). [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
+
+## What's new
+
+2.0.2 (2026-07-22), a maintenance release with no public API changes:
+
+* a PMD and SpotBugs static-analysis gate (`-Pquality`), and fixes for the resource leaks it found;
+* the `approximationDistance` z-normalization threshold now behaves as in `znorm()`;
+* `TSProcessor` no longer boxes values in its mean, variance, and standard deviation code;
+* `logback-classic` is a test-scope dependency only; the caller chooses the logging backend.
+
+[CHANGELOG.md](CHANGELOG.md) lists the 2.x releases and the unreleased changes on master.
+
+### Earlier releases
 
 `2.0.1`
   * maintenance release bundling post-2.0.0 fixes: parallel SAX pool reuse and `shutdown()`, stricter error handling on cancel/interrupt, Maven dependency scopes, JaCoCo 0.8.15, SLF4J 2.0.9 / Logback 1.3.14
   * cross-implementation checks live in [jmotif-conformance](https://github.com/jMotif/jmotif-conformance)
 
-`2.0.0` 
+`2.0.0`
   * **the build now targets Java 21** (was Java 8); consumers need a JDK 21 or newer. Plugins refreshed (compiler 3.13, surefire 3.2.5, JaCoCo 0.8.15) and the CI/publish workflows updated to a 21/25 matrix
   * z-normalization aligned to the *population* standard deviation (divide by `n`), matching the saxpy reference; SAX words for values close to a Gaussian breakpoint may differ from earlier releases
   * HOT-SAX and brute-force discord search now compute distances on z-normalized subsequences, break ties by the lowest index, and exclude the trivial-match neighborhood of `±(windowSize - 1)`; reported discord positions/distances may differ from earlier releases
-  * EMMA correctness fixes -- removed an unsound early-stop and added deterministic tie-breaking
+  * EMMA correctness fixes: removed an unsound early stop and added deterministic tie-breaking
   * parallel SAX: fixed an order-dependent seam merge and a single-thread crash; the result now matches the single-threaded conversion exactly
 
-`1.1.4` 
-  * fixing EMMA for a case of "tie" -- choosing a motif with the smallest variance
-  
-`1.1.3` 
+`1.1.4`
+  * fixing EMMA for a case of "tie": choosing a motif with the smallest variance
+
+`1.1.3`
   * adding an EMMA implementation with a *fake* ADM
   * some old code optimization (breaking some APIs)
-  
-`1.1.2` 
-  * maintenance release -- most of changes in the shingling routines, fitting its API for other projects
-  
-`1.1.1` 
-  * HOTSAX implementation parameters bug fix
 
-`1.1.0` 
-  * zNormalization behavior for a case when SD is less than threshold is changed -- yields zeros
-  * [GrammarViz3.0](https://github.com/GrammarViz2/grammarviz2_src) release
+`1.1.2`
+  * maintenance release; most of the changes are in the shingling routines, fitting its API for other projects
+
+`1.1.1`
+  * HOT-SAX implementation parameters bug fix
+
+`1.1.0`
+  * z-normalization of a series whose SD is below the threshold now yields zeros
+  * [GrammarViz 3.0](https://github.com/GrammarViz2/grammarviz2_src) release
 
 `1.0.10`
   * shingling/bitmap CLI fixes
-  * SAX via chunking fixes -- proper symbol indexes computed (thanks s-mckay!)
-   
+  * SAX via chunking fixes: proper symbol indexes computed (thanks s-mckay!)
+
 `1.0.9`
   * fixed the error with the discord size computation
-  * changed HOTSAX and BRUTEFORCE behavior by adding z-Normalization to the distance computation routine
-   
+  * changed HOT-SAX and brute-force behavior by adding z-normalization to the distance computation routine
+
 `1.0.8`
   * added shingling
 
 `1.0.7`
-  * logback dependencies removed 
+  * logback dependencies removed
 
 `1.0.5 - 1.0.6`
-  * added discretization approximation error computation for grammarviz3 work
+  * added discretization approximation error computation for the GrammarViz 3.0 work
 
 `1.0.4`
   * fixed SAX transform via sliding window, last window is now added
@@ -336,3 +335,29 @@ With the MINDIST numerosity-reduction strategy, the parallelized code discretize
 
 `0.0.1 - 1.0.0`
   * cleaning up the old JMotif code and decoupling the SAX code from the rest
+
+## References
+
+[1] Lin, J., Keogh, E., Patel, P., and Lonardi, S.,
+[*Finding Motifs in Time Series*](https://web.archive.org/web/2021/http://cs.gmu.edu/~jessica/Lin_motif.pdf),
+The 2nd Workshop on Temporal Data Mining, the 8th ACM Int'l Conference on KDD (2002)
+
+[2] Patel, P., Keogh, E., Lin, J., Lonardi, S.,
+[*Mining Motifs in Massive Time Series Databases*](https://web.archive.org/web/2021/http://www.cs.gmu.edu/~jessica/publications/motif_icdm02.pdf),
+In Proc. ICDM (2002)
+
+[3] Keogh, E., Lin, J., Fu, A.,
+[*HOT SAX: Efficiently finding the most unusual time series subsequence*](https://www.cs.ucr.edu/~eamonn/HOT%20SAX%20%20long-ver.pdf),
+In Proc. ICDM (2005)
+
+[4] Kumar, N., Lolla, V.N., Keogh, E.J., Lonardi, S. and Chotirat (Ann) Ratanamahatana,
+[*Time-series Bitmaps: a Practical Visualization Tool for Working with Large Time Series Databases*](https://www.cs.ucr.edu/~eamonn/time_series_bitmaps.pdf), In SDM 2005 Apr 21 (pp. 531-535).
+
+## Citing this work
+
+If you use this implementation in academic work, please cite our [GrammarViz 3.0 paper](https://doi.org/10.1145/3051126):
+
+[[Citation]](https://raw.githubusercontent.com/jMotif/SAX/master/citation.bib) Senin, P., Lin, J., Wang, X., Oates, T., Gandhi, S., Boedihardjo, A.P., Chen, C., Frankenstein, S., [*GrammarViz 3.0: Interactive Discovery of Variable-Length Time Series Patterns*](https://github.com/csdl/techreports/blob/master/techreports/2017/17-04/17-04.pdf), ACM Trans. Knowl. Discov. Data, February 2018.
+
+## Made with Aloha!
+![Made with Aloha!](https://raw.githubusercontent.com/GrammarViz2/grammarviz2_src/master/src/resources/assets/aloha.jpg)
