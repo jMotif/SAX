@@ -16,11 +16,11 @@ From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/pack
 <dependency>
   <groupId>net.seninp</groupId>
   <artifactId>jmotif-sax</artifactId>
-  <version>2.0.2</version>
+  <version>2.0.3</version>
 </dependency>
 ```
 
-Gradle: `implementation("net.seninp:jmotif-sax:2.0.2")`
+Gradle: `implementation("net.seninp:jmotif-sax:2.0.3")`
 
 Requires Java 21 or newer.
 
@@ -264,20 +264,22 @@ Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the 
 * a value exactly on a breakpoint maps to the symbol above the cut;
 * discord search compares z-normalized subsequences and breaks distance ties by the lowest index.
 
-Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. One known gap remains in the released versions: jmotif-sax 2.0.2 and jmotif 1.3.2 (R) skip the last window in discord search, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ from saxpy. Both master branches have the fix ([CHANGELOG.md](CHANGELOG.md)). [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
+Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3 and jmotif 1.3.3 (R), discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
 
 ## What's new
 
-2.0.2 (2026-07-22), a maintenance release with no public API changes:
+2.0.3 (2026-12-03), no public API changes:
 
-* a PMD and SpotBugs static-analysis gate (`-Pquality`), and fixes for the resource leaks it found;
-* the `approximationDistance` z-normalization threshold now behaves as in `znorm()`;
-* `TSProcessor` no longer boxes values in its mean, variance, and standard deviation code;
-* `logback-classic` is a test-scope dependency only; the caller chooses the logging backend.
+* HOT-SAX and brute-force discord search consider the last window (start `n - w`), which was skipped both as a candidate and as a nearest neighbor; brute-force self-match exclusion is `|i - j| < w`, as in HOT-SAX, jmotif-R and saxpy. Results match saxpy's exact brute force on 300 random-walk cases.
+* HOT-SAX is about 3× faster: per-window mean and standard deviation are computed once, with the same arithmetic, so discords, NN distances and distance-call counts are unchanged.
 
 [CHANGELOG.md](CHANGELOG.md) lists the 2.x releases and the unreleased changes on master.
 
 ### Earlier releases
+
+`2.0.2` (2026-07-22)
+  * a PMD and SpotBugs static-analysis gate (`-Pquality`), and fixes for the resource leaks it found
+  * the `approximationDistance` z-normalization threshold behaves as in `znorm()`; `TSProcessor` no longer boxes values; `logback-classic` is test-scope only
 
 `2.0.1`
   * maintenance release bundling post-2.0.0 fixes: parallel SAX pool reuse and `shutdown()`, stricter error handling on cancel/interrupt, Maven dependency scopes, JaCoCo 0.8.15, SLF4J 2.0.9 / Logback 1.3.14
