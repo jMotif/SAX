@@ -48,6 +48,20 @@ In Proc. ICDM (2005)
 [4] Kumar, N., Lolla, V.N., Keogh, E.J., Lonardi, S. and Chotirat (Ann) Ratanamahatana,
 [Time-series Bitmaps: a Practical Visualization Tool for Working with Large Time Series Databases](http://www.cs.ucr.edu/~eamonn/time_series_bitmaps.pdf), In SDM 2005 Apr 21 (pp. 531-535).
 
+### Install
+
+From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/packages)):
+
+```xml
+<dependency>
+  <groupId>net.seninp</groupId>
+  <artifactId>jmotif-sax</artifactId>
+  <version>2.0.2</version>
+</dependency>
+```
+
+Gradle: `implementation("net.seninp:jmotif-sax:2.0.2")`
+
 #### Citing this work:
 
 If you are using this implementation for your academic work, please cite our [Grammarviz 3.0 paper](https://dl.acm.org/citation.cfm?id=3051126&dl=ACM&coll=DL):
