@@ -295,7 +295,8 @@ public class HOTSAXImplementation {
           //
           int visitCounter = 0;
           int cIndex = 0;
-          for (int i = 0; i < series.length - windowSize; i++) {
+          // every window start 0..length-windowSize, the last window included (matches saxpy)
+          for (int i = 0; i <= series.length - windowSize; i++) {
             if (!(alreadyVisited.contains(i))) {
               visitArray[cIndex] = i;
               cIndex++;
