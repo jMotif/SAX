@@ -13,6 +13,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   HOT-SAX, jmotif-R and saxpy. Results now match saxpy's exact brute force on 300
   random-walk cases (was 8 HOT-SAX and 17 brute-force mismatches).
 
+### Changed
+- **HOT-SAX performance:** distances no longer copy and z-normalize each candidate
+  window per call: per-window mean and SD are precomputed once, using the same
+  arithmetic as `TSProcessor`, and the sum uses primitives. Early abandoning
+  stops at the running nearest-neighbour distance. Discords, NN distances and
+  distance-call counts are bit-identical to the previous code; search is ~3x faster.
+
 ## [2.0.2] — 2026-07-22
 
 Maintenance and quality release on top of **2.0.1**. No public API changes.
