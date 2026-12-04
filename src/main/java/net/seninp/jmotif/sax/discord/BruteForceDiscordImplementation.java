@@ -3,6 +3,7 @@ package net.seninp.jmotif.sax.discord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.seninp.jmotif.distance.EuclideanDistance;
+import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.registry.SlidingWindowMarkerAlgorithm;
@@ -29,12 +30,19 @@ public class BruteForceDiscordImplementation {
    * @param discordCollectionSize the number of discords we look for.
    * @param marker the marker window algorithm implementation.
    * @param nThreshold the z-Normalization threshold value.
-   * @return discords.
+   * @return discords; fewer than asked for, or none, when the remaining windows have no
+   * non-overlapping neighbour.
+   * @throws SAXException if the window is longer than the series (as HOT-SAX).
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,
       int discordCollectionSize, SlidingWindowMarkerAlgorithm marker, double nThreshold)
       throws Exception {
+
+    if (windowSize > series.length) {
+      throw new SAXException("Unable to search for discords, window size " + windowSize
+          + " is greater than the timeseries length " + series.length);
+    }
 
     DiscordRecords discords = new DiscordRecords();
 
@@ -154,8 +162,9 @@ public class BruteForceDiscordImplementation {
       }
 
       // strictly larger NN distance, or exact tie with a smaller position
-      // (deterministic lowest-index tie-break, matching saxpy)
-      if (!(Double.isInfinite(nearestNeighborDistance))
+      // (deterministic lowest-index tie-break, matching saxpy); a window with no
+      // non-overlapping neighbour keeps MAX_VALUE and is not a discord (as HOT-SAX)
+      if (nearestNeighborDistance < Double.MAX_VALUE
           && (nearestNeighborDistance > bestSoFarDistance
               || (nearestNeighborDistance == bestSoFarDistance && outerIdx < bestSoFarPosition))) {
         bestSoFarDistance = nearestNeighborDistance;

@@ -42,6 +42,15 @@ public class TestUCRUtils {
     }
   }
 
+  /** All-negative values: the max value used to print as 4.9E-324 (SAX-6). */
+  @Test
+  public void testStatsNegativeValues() {
+    Map<String, List<double[]>> data = new java.util.HashMap<String, List<double[]>>();
+    data.put("1", java.util.Collections.singletonList(new double[] { -3.0, -1.5, -2.0 }));
+    String stats = UCRUtils.datasetStats(data, "NEG ");
+    assertTrue(stats, stats.contains("min value: -3.0, max value: -1.5"));
+  }
+
   @Test
   public void testReadUCRData2() {
     try {

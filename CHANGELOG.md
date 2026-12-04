@@ -7,6 +7,45 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Fixed
+- **Flat windows gave NaN (SAX-2):** `TSProcessor.stDev` used the one-pass formula
+  `sqrt((n*sum(x^2) - sum(x)^2) / n^2)`, present in every release here. On a constant
+  window the subtraction cancels, and for ordinary values it went negative: at lengths
+  20 to 256, 7.7 gave NaN at 183 of 237 lengths, 3.3 at 122 and 30.4 at 91. `znorm` then
+  returned all NaN (its `sd < threshold` test is false for NaN) and SAX mapped the window
+  to the first letter (`aaaa` where the below-threshold zeros give `cccc`). Brute-force
+  discord search reported such a window as the top discord at distance 1.797e308; HOT-SAX
+  skipped it. `stDev` and HOT-SAX's precomputed window statistics now compute the mean
+  first and then the sum of squared deviations, so a flat window has SD 0 or a few
+  1e-15 and z-normalizes to zeros. `znorm` and HOT-SAX treat a NaN SD as below the
+  threshold, so a window that holds a NaN or an infinite value now z-normalizes to zeros
+  (middle letters) instead of all NaN (first letters).
+  **Results change:** every SD, z-normalized value and discord distance can move in the
+  last bits (for example the top ECG discord, 5.329943760960555 before, 5.329943760961585
+  now); SAX words, discord positions and HOT-SAX distance-call counts on the test data are
+  unchanged. Series with flat stretches get different SAX words and discords: flat
+  windows now take part as nearest neighbours, at distance sqrt(w) from any non-flat
+  window. In a 1000-point random walk with a flat stretch and `w = 100`, the second
+  discord moved from position 801 (distance 11.104) to 797 (10.000).
+- **Brute-force discords on short series (SAX-1):** when `w <= n <= 3w-2` some windows
+  have no non-overlapping neighbour; since 2023 brute force reported one of them as a
+  discord at distance `Double.MAX_VALUE` (1.797e308). It now skips them, as HOT-SAX does,
+  and returns fewer discords, or none, when no other window qualifies. A series shorter
+  than the window now throws `SAXException`, as HOT-SAX does; it threw a
+  `RuntimeException` for `n <= w-2` and returned nothing for `n = w-1`.
+- **Brute-force motifs with no match (SAX-3):** `series2BruteForceMotifs` threw
+  `NullPointerException` when no window had a match in range; it now returns an empty
+  motif at location -1, as EMMA does.
+- **Max of negative series (SAX-6):** `TSProcessor.max` and `UCRUtils.datasetStats` started
+  the maximum at `Double.MIN_VALUE`, the smallest positive double, so an all-negative series
+  reported a max of 4.9E-324. They now start at negative infinity, and the minimum at
+  positive infinity (it started at `Double.MAX_VALUE`, wrong only for a series of
+  `+Infinity`). `max` of an empty array now returns negative infinity (was 4.9E-324) and
+  `min` positive infinity (was 1.797e308).
+- **`ParallelSAXImplementation.process` with 0 threads (SAX-27):** it divided by the thread
+  count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
+  sequential implementation, as -1 and 1 already did.
+
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
   after the release, so a `mvn install` from master put unreleased code into the local

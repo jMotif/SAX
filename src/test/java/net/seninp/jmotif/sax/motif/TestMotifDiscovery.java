@@ -55,6 +55,23 @@ public class TestMotifDiscovery {
   }
 
   /**
+   * No candidate has a non-trivial match: brute force must return an empty motif, as EMMA does,
+   * not throw NullPointerException (SAX-3).
+   */
+  @Test
+  public void testNoMatchIsEmpty() throws Exception {
+    // 150 points with motif size 100: no two windows are at least 100 apart and both fit
+    double[] tooShort = java.util.Arrays.copyOf(series, 150);
+    MotifRecord bf = BruteForceMotifImplementation.series2BruteForceMotifs(tooShort, MOTIF_SIZE,
+        MOTIF_RANGE, ZNORM_THRESHOLD);
+    assertEquals(-1, bf.getLocation());
+    assertEquals(0, bf.getFrequency());
+    MotifRecord em = EMMAImplementation.series2EMMAMotifs(tooShort, MOTIF_SIZE, MOTIF_RANGE, 6, 4,
+        ZNORM_THRESHOLD);
+    assertEquals(em.getFrequency(), bf.getFrequency());
+  }
+
+  /**
    * Sweep several motif-size / range / PAA / alphabet combinations and assert
    * EMMA agrees with the brute-force oracle on every one. Excluded from default
    * {@code mvn test} ({@link SlowTests}); run with {@code mvn test -Pslow-tests}.

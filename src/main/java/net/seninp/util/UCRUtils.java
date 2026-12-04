@@ -79,8 +79,8 @@ public class UCRUtils {
     int globalMinLength = Integer.MAX_VALUE;
     int globalMaxLength = Integer.MIN_VALUE;
 
-    double globalMinValue = Double.MAX_VALUE;
-    double globalMaxValue = Double.MIN_VALUE;
+    double globalMinValue = Double.POSITIVE_INFINITY;
+    double globalMaxValue = Double.NEGATIVE_INFINITY;
 
     for (Entry<String, List<double[]>> e : data.entrySet()) {
       for (double[] dataEntry : e.getValue()) {
