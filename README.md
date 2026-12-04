@@ -91,7 +91,7 @@ The jar bundles no SLF4J backend, so SLF4J prints a "No SLF4J providers were fou
 
 ## API usage
 
-Two classes implement the end-to-end SAX workflow: [TSProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/TSProcessor.java) (time series functions) and [SAXProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/SAXProcessor.java) (discretization). The examples below read `src/resources/test-data/ecg0606_1.csv` (2,300 points) from this repository; the classes live in the `net.seninp.jmotif.sax` package and its `alphabet`, `datastructure`, `discord`, `motif`, `parallel`, and `registry` subpackages.
+Two classes implement the end-to-end SAX workflow: [TSProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/TSProcessor.java) (time series functions) and [SAXProcessor](https://github.com/jMotif/SAX/blob/master/src/main/java/net/seninp/jmotif/sax/SAXProcessor.java) (discretization). The examples below read `src/resources/test-data/ecg0606_1.csv` (2,299 points) from this repository; the classes live in the `net.seninp.jmotif.sax` package and its `alphabet`, `datastructure`, `discord`, `motif`, `parallel`, and `registry` subpackages.
 
 ### Discretizing a time series by chunking
 
@@ -253,7 +253,7 @@ With the MINDIST strategy the parallel code discretizes with NONE first and prun
 
 ## Variable-length patterns: GrammarViz
 
-The motif and discord searches above work with a fixed window length. [GrammarViz](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)) finds recurrent and anomalous patterns of variable length. It combines symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, and runs in roughly linear time; on many series it is faster than HOT-SAX, but its results are not guaranteed to be exact. GrammarViz 3.0.6 is built on jmotif-sax 2.0.3.
+The motif and discord searches above work with a fixed window length. [GrammarViz](https://grammarviz2.github.io/grammarviz2_site/) ([TKDD 2018 paper](https://doi.org/10.1145/3051126), [source](https://github.com/GrammarViz2/grammarviz2_src)) finds recurrent and anomalous patterns of variable length. It combines symbolic discretization, grammatical inference, and algorithmic (Kolmogorov) complexity, and runs in roughly linear time; on many series it is faster than HOT-SAX, but its results are not guaranteed to be exact. GrammarViz 3.0.7 is built on jmotif-sax 2.0.3.
 
 ## Cross-implementation alignment
 
