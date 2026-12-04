@@ -7,6 +7,11 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Build
+- **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
+  after the release, so a `mvn install` from master put unreleased code into the local
+  repository under the released coordinates (SAX-22).
+
 ## [2.0.3] — 2026-12-03
 
 ### Fixed
