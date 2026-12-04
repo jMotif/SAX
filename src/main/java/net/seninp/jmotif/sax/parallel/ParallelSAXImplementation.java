@@ -55,7 +55,8 @@ public class ParallelSAXImplementation {
    * interrupted, a worker fails, or not all chunk results are collected.
    *
    * @param timeseries the input time series.
-   * @param threadsNum the number of threads to allocate for conversion.
+   * @param threadsNum the number of threads to allocate for conversion; a value below 2 runs
+   * the sequential implementation.
    * @param slidingWindowSize the SAX sliding window size.
    * @param paaSize the SAX PAA size.
    * @param alphabetSize the SAX alphabet size.
@@ -73,18 +74,20 @@ public class ParallelSAXImplementation {
     NormalAlphabet na = new NormalAlphabet();
     SAXProcessor sp = new SAXProcessor();
 
-    int evenIncrement = timeseries.length / threadsNum;
     // The chunking/merge logic below assumes at least two chunks (a distinct first and last
     // chunk). With a single thread there is exactly one chunk worth of work, so the "last chunk"
     // would be submitted as a second task writing completedChunks[1] on a size-1 array, and the
     // first chunk would over-read the series past its end. Route the single-threaded case (and
     // any chunk that is too small to yield a window start) to the sequential implementation.
-    if (threadsNum <= 1 || evenIncrement <= slidingWindowSize) {
+    // threadsNum is tested before dividing by it, so 0 falls back instead of throwing.
+    if (threadsNum <= 1 || timeseries.length / threadsNum <= slidingWindowSize) {
       LOGGER.warn("Unable to run with {} threads. Rolling back to single-threaded implementation.",
           threadsNum);
       return sp.ts2saxViaWindow(timeseries, slidingWindowSize, paaSize, na.getCuts(alphabetSize),
           numRedStrategy, normalizationThreshold);
     }
+
+    int evenIncrement = timeseries.length / threadsNum;
 
     //
     // Numerosity reduction (EXACT and MINDIST) is order-dependent and therefore cannot be applied

@@ -199,14 +199,14 @@ DiscordRecords discords = BruteForceDiscordImplementation.series2BruteForceDisco
     100, 3, new LargeWindowAlgorithm(), 0.01);
 
 for (DiscordRecord d : discords) {
-  System.out.println("discord at " + d.getPosition() + ", NN distance " + d.getNNDistance());
+  System.out.printf("discord at %d, NN distance %.6f%n", d.getPosition(), d.getNNDistance());
 }
 ```
 
 ```
-discord at 430, NN distance 5.279080006170648
-discord at 318, NN distance 4.175756357304875
-discord at 2080, NN distance 2.3929983241637354
+discord at 430, NN distance 5.279080
+discord at 318, NN distance 4.175756
+discord at 2080, NN distance 2.392998
 ```
 
 ### Discord (anomaly) discovery with HOT-SAX
@@ -221,7 +221,7 @@ DiscordRecords discords = HOTSAXImplementation.series2Discords(series, 3, 100, 3
     NumerosityReductionStrategy.NONE, 0.01);
 
 for (DiscordRecord d : discords) {
-  System.out.println("discord at " + d.getPosition() + ", NN distance " + d.getNNDistance());
+  System.out.printf("discord at %d, NN distance %.6f%n", d.getPosition(), d.getNNDistance());
 }
 ```
 

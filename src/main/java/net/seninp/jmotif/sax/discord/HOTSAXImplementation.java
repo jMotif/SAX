@@ -402,15 +402,21 @@ public class HOTSAXImplementation {
       this.sd = new double[n];
       double len = (double) windowSize;
       for (int i = 0; i < n; i++) {
-        double num0 = 0D;
+        // corrected two-pass, as TSProcessor.stDev
         double sum = 0D;
         for (int j = i; j < i + windowSize; j++) {
-          double v = series[j];
-          num0 = num0 + v * v;
-          sum = sum + v;
+          sum = sum + series[j];
         }
-        this.mean[i] = sum / len;
-        this.sd[i] = Math.sqrt((len * num0 - sum * sum) / (len * len));
+        double m = sum / len;
+        double ss = 0D;
+        double sumD = 0D;
+        for (int j = i; j < i + windowSize; j++) {
+          double d = series[j] - m;
+          ss = ss + d * d;
+          sumD = sumD + d;
+        }
+        this.mean[i] = m;
+        this.sd[i] = Math.sqrt(Math.max(0D, (ss - sumD * sumD / len) / len));
       }
     }
   }
@@ -439,8 +445,8 @@ public class HOTSAXImplementation {
         : nnDistance * nnDistance * (1D + 1e-9);
     double sd = stats.sd[from];
     double sum = 0D;
-    if (sd < nThreshold) {
-      // a flat window z-normalizes to all zeros (as TSProcessor.znorm does)
+    if (!(sd >= nThreshold)) {
+      // a flat window z-normalizes to all zeros (as TSProcessor.znorm does, NaN SD included)
       for (int i = 0; i < subseries.length; i++) {
         double tmp = subseries[i];
         sum = sum + tmp * tmp;

@@ -301,4 +301,31 @@ public class TestParallelSAXImplementation {
       }
     }
   }
+
+  /**
+   * A thread count below 2 runs the sequential implementation; 0 used to throw
+   * ArithmeticException (SAX-27).
+   */
+  @Test
+  public void testThreadCountBelowTwoFallsBack() throws Exception {
+    double[] ts = new double[500];
+    for (int i = 0; i < ts.length; i++) {
+      ts[i] = Math.sin(i / 7.0) + 0.01 * i;
+    }
+    SAXProcessor sp = new SAXProcessor();
+    NormalAlphabet na = new NormalAlphabet();
+    SAXRecords sequentialRes = sp.ts2saxViaWindow(ts, 30, PAA_SIZE, na.getCuts(ALPHABET_SIZE),
+        NumerosityReductionStrategy.NONE, NORM_THRESHOLD);
+    ParallelSAXImplementation ps = new ParallelSAXImplementation();
+    try {
+      for (int threadsNum : new int[] { 0, -1, 1 }) {
+        SAXRecords res = ps.process(ts, threadsNum, 30, PAA_SIZE, ALPHABET_SIZE,
+            NumerosityReductionStrategy.NONE, NORM_THRESHOLD);
+        assertSameMap(sequentialRes, res, "threads=" + threadsNum);
+      }
+    }
+    finally {
+      ps.shutdown();
+    }
+  }
 }

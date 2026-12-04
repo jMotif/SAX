@@ -34,7 +34,7 @@ public class BruteForceMotifImplementation {
 
     int bestMotifCount = -1;
     int bestMotifLiocation = -1;
-    ArrayList<Integer> bestMotifOccurrences = null;
+    ArrayList<Integer> bestMotifOccurrences = new ArrayList<Integer>();
 
     for (int i = 0; i <= (series.length - motifSize); i++) {
 

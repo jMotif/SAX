@@ -143,7 +143,7 @@ public class TSProcessor {
    * @return The max value.
    */
   public double max(double[] series) {
-    double max = Double.MIN_VALUE;
+    double max = Double.NEGATIVE_INFINITY;
     for (int i = 0; i < series.length; i++) {
       if (max < series[i]) {
         max = series[i];
@@ -159,7 +159,7 @@ public class TSProcessor {
    * @return The min value.
    */
   public double min(double[] series) {
-    double min = Double.MAX_VALUE;
+    double min = Double.POSITIVE_INFINITY;
     for (int i = 0; i < series.length; i++) {
       if (min > series[i]) {
         min = series[i];
@@ -250,27 +250,33 @@ public class TSProcessor {
   }
 
   /**
-   * Speed-optimized implementation.
-   * 
+   * Computes the population standard deviation in two passes: the mean, then the deviations from
+   * it, with the corrected two-pass formula var = (sum(d^2) - sum(d)^2 / n) / n.
+   *
    * @param series The timeseries.
-   * @return the standard deviation.
+   * @return the standard deviation, NaN for an empty series.
    */
   public double stDev(double[] series) {
-    double num0 = 0D;
-    double sum = 0D;
-    int count = 0;
+    // Not the one-pass sqrt((n*sum(x^2) - sum(x)^2) / n^2): it cancels catastrophically and went
+    // negative (sqrt gave NaN) on constant windows such as 7.7 or 3.3. The sum(d)^2 / n term
+    // removes the rounding error of the mean; without it a constant window of about 1e12 or more
+    // gets an SD above the usual 0.01 threshold. HOTSAXImplementation.WindowStats repeats this
+    // arithmetic exactly; change both together.
+    double mean = mean(series);
+    double ss = 0D;
+    double sumD = 0D;
     for (double tp : series) {
-      num0 = num0 + tp * tp;
-      sum = sum + tp;
-      count += 1;
+      double d = tp - mean;
+      ss = ss + d * d;
+      sumD = sumD + d;
     }
-    double len = (double) count;
     // Population standard deviation (divide by n, not n-1). Matches the Matrix
     // Profile / MASS convention and the saxpy reference, and makes each
     // normalized window have empirical variance exactly 1 -- the assumption
     // behind SAX's equiprobable Gaussian breakpoints. (Aligned 2026-06; was
     // (len*(len-1)), i.e. sample std.)
-    return Math.sqrt((len * num0 - sum * sum) / (len * len));
+    double len = (double) series.length;
+    return Math.sqrt(Math.max(0D, (ss - sumD * sumD / len) / len));
   }
 
   /**
@@ -283,7 +289,9 @@ public class TSProcessor {
   public double[] znorm(double[] series, double normalizationThreshold) {
     double[] res = new double[series.length];
     double sd = stDev(series);
-    if (sd < normalizationThreshold) {
+    // !(sd >= t) rather than sd < t: a NaN SD (from a NaN or infinite value) counts as below
+    // the threshold instead of dividing every value by NaN
+    if (!(sd >= normalizationThreshold)) {
       // return series.clone();
       // return array of zeros
       return res;

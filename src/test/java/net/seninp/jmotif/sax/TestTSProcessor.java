@@ -80,6 +80,27 @@ public class TestTSProcessor {
   }
 
   /**
+   * Extrema of all-negative and all-infinite series (SAX-6): max used to start at
+   * Double.MIN_VALUE, the smallest positive double, and min at Double.MAX_VALUE.
+   */
+  @Test
+  public void testExtremumNegativeAndInfinite() {
+    double[] negative = { -3.5, -1.25, -2.0 };
+    assertEquals("max", -1.25, tsp.max(negative), 0D);
+    assertEquals("min", -3.5, tsp.min(negative), 0D);
+    double[] plusInf = { Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY };
+    assertEquals("min", Double.POSITIVE_INFINITY, tsp.min(plusInf), 0D);
+    double[] minusInf = { Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY };
+    assertEquals("max", Double.NEGATIVE_INFINITY, tsp.max(minusInf), 0D);
+  }
+
+  /** normOne of an all-negative series hits its max &lt;= 0 guard: zeros, not -Infinity. */
+  @Test
+  public void testNormOneNegative() {
+    assertTrue(Arrays.equals(new double[3], tsp.normOne(new double[] { -3.5, -1.25, -2.0 })));
+  }
+
+  /**
    * Test the median calculation.
    */
   @Test
