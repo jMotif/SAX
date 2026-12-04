@@ -15,18 +15,30 @@ history kept in the README.
   returned all NaN (its `sd < threshold` test is false for NaN) and SAX mapped the window
   to the first letter (`aaaa` where the below-threshold zeros give `cccc`). Brute-force
   discord search reported such a window as the top discord at distance 1.797e308; HOT-SAX
-  skipped it. `stDev` and HOT-SAX's precomputed window statistics now compute the mean
-  first and then the sum of squared deviations, so a flat window has SD 0 or a few
-  1e-15 and z-normalizes to zeros. `znorm` and HOT-SAX treat a NaN SD as below the
-  threshold, so a window that holds a NaN or an infinite value now z-normalizes to zeros
-  (middle letters) instead of all NaN (first letters).
-  **Results change:** every SD, z-normalized value and discord distance can move in the
-  last bits (for example the top ECG discord, 5.329943760960555 before, 5.329943760961585
-  now); SAX words, discord positions and HOT-SAX distance-call counts on the test data are
-  unchanged. Series with flat stretches get different SAX words and discords: flat
-  windows now take part as nearest neighbours, at distance sqrt(w) from any non-flat
-  window. In a 1000-point random walk with a flat stretch and `w = 100`, the second
-  discord moved from position 801 (distance 11.104) to 797 (10.000).
+  skipped it. `stDev` and HOT-SAX's precomputed window statistics now use the corrected
+  two-pass formula: the mean first, then `var = (sum(d^2) - sum(d)^2 / n) / n` over the
+  deviations `d`, clamped at 0. A plain two-pass SD equals the rounding error of the mean on
+  a constant window, which reached the 0.01 threshold for non-integer constants of about
+  1e12 and above (for example 1e13 + 0.1 at n = 100 gave SD 0.0176 and the word `aaaa`);
+  the correction term removes it. The SD of a constant window came out exactly 0 in every
+  case measured: 7.7, 3.3, 30.4, 0.1, 10000.3 and 12345.678 at every length from 20 to
+  1000, and 9 constants from 1.2e8 to 1e15 at 5 lengths from 20 to 1000 (45 cases).
+  `znorm` and HOT-SAX treat a NaN SD as below the threshold, so a window that holds a NaN
+  or an infinite value now z-normalizes to zeros (middle letters) instead of all NaN
+  (first letters).
+  **Results change:** SDs move by up to 1.8e-9 relative on the repository's test data
+  (`ann_gun_CentroidA1.csv`, w = 30), each toward the exact value, and discord distances
+  by up to 9.2e-12 relative (`TEK14.txt`). The top discord of the full ECG series
+  (`ecg0606_1.csv`, w = 100) moves from 5.279080006170648 to 5.2790800061718395. SAX
+  words change where a PAA value lies within about 5e-17 of the 0 breakpoint and its
+  rounding sign flips: 1 to 6 windows per setting on `TEK14.txt` and 2 to 18 on
+  `300_signal1.txt`, none on `ecg0606_1.csv`. HOT-SAX distance-call counts change with
+  them (`TEK14.txt`, w = 128, NONE: 885429 to 887538 for the first discord). All 74
+  discord positions checked on the test data are unchanged. Series with flat stretches
+  get different SAX words and discords: flat windows now take part as nearest neighbours,
+  at distance sqrt(w) from any non-flat window. In a 1000-point random walk with a flat
+  stretch and `w = 100`, the second discord moved from position 801 (distance 11.104) to
+  797 (10.000).
 - **Brute-force discords on short series (SAX-1):** when `w <= n <= 3w-2` some windows
   have no non-overlapping neighbour; since 2023 brute force reported one of them as a
   discord at distance `Double.MAX_VALUE` (1.797e308). It now skips them, as HOT-SAX does,
@@ -41,7 +53,9 @@ history kept in the README.
   reported a max of 4.9E-324. They now start at negative infinity, and the minimum at
   positive infinity (it started at `Double.MAX_VALUE`, wrong only for a series of
   `+Infinity`). `max` of an empty array now returns negative infinity (was 4.9E-324) and
-  `min` positive infinity (was 1.797e308).
+  `min` positive infinity (was 1.797e308). `TSProcessor.normOne` of an all-negative series
+  now returns zeros, through its `max <= 0` guard; it divided by 4.9E-324 and returned
+  -Infinity (or values such as -2e303 for magnitudes below 1e-15).
 - **`ParallelSAXImplementation.process` with 0 threads (SAX-27):** it divided by the thread
   count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
   sequential implementation, as -1 and 1 already did.
