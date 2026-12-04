@@ -109,7 +109,36 @@ public class TestDiscordEdgeCases {
       boolean flat = d.getPosition() >= 400 && d.getPosition() + W <= 550;
       assertTrue("brute force reported the flat window at " + d.getPosition(), !flat);
     }
+    // flat windows z-normalize to zeros and are valid nearest neighbours, at distance
+    // sqrt(W) = 10 from any z-normalized window; excluding them gave 801 at 11.104 here
+    assertEquals(797, bf.get(1).getPosition());
+    assertEquals(10D, bf.get(1).getNNDistance(), 1e-9);
     assertSameDiscords("flat 7.7 stretch", hotSax(s, 3), bf);
+  }
+
+  /**
+   * A NaN and a +Infinity in the series: windows holding them have a NaN SD, z-normalize to zeros,
+   * and both searches must agree with no Double.MAX_VALUE distance.
+   */
+  @Test
+  public void testNaNAndInfinityInSeries() throws Exception {
+    int w = 50;
+    double[] s = randomWalk(300, 5);
+    s[100] = Double.NaN;
+    s[200] = Double.POSITIVE_INFINITY;
+    DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, w, 3,
+        new LargeWindowAlgorithm(), THRESHOLD);
+    DiscordRecords hs = HOTSAXImplementation.series2Discords(s, 3, w, 4, 4,
+        NumerosityReductionStrategy.NONE, THRESHOLD, new Random(1));
+    assertEquals(3, bf.getSize());
+    for (DiscordRecord d : bf) {
+      assertTrue("brute force reported " + d.getNNDistance() + " at " + d.getPosition(),
+          d.getNNDistance() < Double.MAX_VALUE);
+    }
+    // the windows holding NaN or +Infinity are zeros, at distance sqrt(w) from window 145
+    assertEquals(145, bf.get(0).getPosition());
+    assertEquals(Math.sqrt(w), bf.get(0).getNNDistance(), 1e-9);
+    assertSameDiscords("NaN at 100, +Infinity at 200", hs, bf);
   }
 
   /** HOT-SAX's precomputed window statistics must equal TSProcessor's, bit for bit. */

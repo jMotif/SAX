@@ -402,19 +402,21 @@ public class HOTSAXImplementation {
       this.sd = new double[n];
       double len = (double) windowSize;
       for (int i = 0; i < n; i++) {
-        // two passes, as TSProcessor.stDev
+        // corrected two-pass, as TSProcessor.stDev
         double sum = 0D;
         for (int j = i; j < i + windowSize; j++) {
           sum = sum + series[j];
         }
         double m = sum / len;
         double ss = 0D;
+        double sumD = 0D;
         for (int j = i; j < i + windowSize; j++) {
           double d = series[j] - m;
           ss = ss + d * d;
+          sumD = sumD + d;
         }
         this.mean[i] = m;
-        this.sd[i] = Math.sqrt(ss / len);
+        this.sd[i] = Math.sqrt(Math.max(0D, (ss - sumD * sumD / len) / len));
       }
     }
   }

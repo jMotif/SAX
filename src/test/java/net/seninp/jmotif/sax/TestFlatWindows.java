@@ -49,11 +49,68 @@ public class TestFlatWindows {
     }
   }
 
+  /**
+   * Constant windows of non-integer values at 1e12 and above: a plain two-pass SD equals the
+   * rounding error of the mean, which reached the threshold here (words aaaa or dddd).
+   */
   @Test
-  public void testNonFlatStDevUnchanged() {
-    // population SD of {2, 4, 4, 4, 5, 5, 7, 9} is exactly 2
-    assertEquals(2D, tsp.stDev(new double[] { 2, 4, 4, 4, 5, 5, 7, 9 }), 0D);
+  public void testLargeConstantWindows() throws SAXException {
+    SAXProcessor sp = new SAXProcessor();
+    double[] cuts = new NormalAlphabet().getCuts(4);
+    double[][] cases = { { 1e13 + 0.1, 100 }, { 1e12 + 0.3, 1000 }, { 3.3e12 + 0.7, 256 },
+        { 1e14 + 0.3, 20 }, { 1e15 + 0.1, 20 } };
+    for (double[] c : cases) {
+      double[] x = new double[(int) c[1]];
+      Arrays.fill(x, c[0]);
+      double sd = tsp.stDev(x);
+      assertTrue("stDev of " + x.length + " x " + c[0] + " is " + sd, sd >= 0D && sd < THRESHOLD);
+      assertEquals("SAX word of " + x.length + " x " + c[0], "cccc",
+          String.valueOf(sp.ts2string(x, 4, cuts, THRESHOLD)));
+    }
+  }
+
+  /**
+   * A non-flat series at an offset of 1e6, where the one-pass formula was off by about 2e-3
+   * relative: the SD must match an exact BigDecimal reference.
+   */
+  @Test
+  public void testNonFlatStDevExact() {
+    java.util.Random r = new java.util.Random(3);
+    double[] x = new double[1000];
+    for (int i = 0; i < x.length; i++) {
+      x[i] = 1e6 + r.nextGaussian();
+    }
+    java.math.MathContext mc = new java.math.MathContext(40);
+    java.math.BigDecimal n = java.math.BigDecimal.valueOf(x.length);
+    java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+    for (double v : x) {
+      sum = sum.add(new java.math.BigDecimal(v));
+    }
+    java.math.BigDecimal mean = sum.divide(n, mc);
+    java.math.BigDecimal ss = java.math.BigDecimal.ZERO;
+    for (double v : x) {
+      java.math.BigDecimal d = new java.math.BigDecimal(v).subtract(mean);
+      ss = ss.add(d.multiply(d));
+    }
+    double exact = ss.divide(n, mc).sqrt(mc).doubleValue();
+    assertEquals(exact, tsp.stDev(x), exact * 1e-12);
     assertTrue(Double.isNaN(tsp.stDev(new double[0])));
+  }
+
+  /**
+   * A window holding NaN or an infinite value has a NaN SD, which znorm treats as below the
+   * threshold: it returns zeros, not all NaN.
+   */
+  @Test
+  public void testNaNAndInfinityWindowsAreZeros() {
+    double[][] windows = { { 1, 2, Double.NaN, 4 }, { 1, 2, Double.POSITIVE_INFINITY, 4 },
+        { 1, 2, Double.NEGATIVE_INFINITY, 4 } };
+    for (double[] x : windows) {
+      double[] z = tsp.znorm(x, THRESHOLD);
+      for (int i = 0; i < x.length; i++) {
+        assertEquals("znorm of " + Arrays.toString(x) + " at " + i, 0D, z[i], 0D);
+      }
+    }
   }
 
 }

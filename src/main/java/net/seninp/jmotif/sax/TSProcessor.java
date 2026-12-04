@@ -250,29 +250,33 @@ public class TSProcessor {
   }
 
   /**
-   * Computes the population standard deviation in two passes: the mean, then the sum of squared
-   * deviations from it.
+   * Computes the population standard deviation in two passes: the mean, then the deviations from
+   * it, with the corrected two-pass formula var = (sum(d^2) - sum(d)^2 / n) / n.
    *
    * @param series The timeseries.
    * @return the standard deviation, NaN for an empty series.
    */
   public double stDev(double[] series) {
-    // Two passes, not sqrt((n*sum(x^2) - sum(x)^2) / n^2): that one-pass formula cancels
-    // catastrophically and went negative (sqrt gave NaN) on constant windows such as 7.7 or 3.3.
-    // A sum of squares cannot go negative. HOTSAXImplementation.WindowStats repeats this
+    // Not the one-pass sqrt((n*sum(x^2) - sum(x)^2) / n^2): it cancels catastrophically and went
+    // negative (sqrt gave NaN) on constant windows such as 7.7 or 3.3. The sum(d)^2 / n term
+    // removes the rounding error of the mean; without it a constant window of about 1e12 or more
+    // gets an SD above the usual 0.01 threshold. HOTSAXImplementation.WindowStats repeats this
     // arithmetic exactly; change both together.
     double mean = mean(series);
     double ss = 0D;
+    double sumD = 0D;
     for (double tp : series) {
       double d = tp - mean;
       ss = ss + d * d;
+      sumD = sumD + d;
     }
     // Population standard deviation (divide by n, not n-1). Matches the Matrix
     // Profile / MASS convention and the saxpy reference, and makes each
     // normalized window have empirical variance exactly 1 -- the assumption
     // behind SAX's equiprobable Gaussian breakpoints. (Aligned 2026-06; was
     // (len*(len-1)), i.e. sample std.)
-    return Math.sqrt(ss / (double) series.length);
+    double len = (double) series.length;
+    return Math.sqrt(Math.max(0D, (ss - sumD * sumD / len) / len));
   }
 
   /**

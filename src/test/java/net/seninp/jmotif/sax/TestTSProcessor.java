@@ -94,6 +94,12 @@ public class TestTSProcessor {
     assertEquals("max", Double.NEGATIVE_INFINITY, tsp.max(minusInf), 0D);
   }
 
+  /** normOne of an all-negative series hits its max &lt;= 0 guard: zeros, not -Infinity. */
+  @Test
+  public void testNormOneNegative() {
+    assertTrue(Arrays.equals(new double[3], tsp.normOne(new double[] { -3.5, -1.25, -2.0 })));
+  }
+
   /**
    * Test the median calculation.
    */
