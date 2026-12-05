@@ -288,6 +288,25 @@ public class TestCLIBadInput {
   }
 
   @Test
+  public void testShingleSizeEqualToPaaSizeIsAccepted() throws Exception {
+    // the upper bound is inclusive: a shingle as long as the SAX word is one shingle per word
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      File chart = dir.resolve("chart.png").toFile();
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      // PAA 2, alphabet 4, shingle 2: 16 shingles, so the printers also draw the bitmap
+      Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.getPath(), "-p", "2",
+          "-a", "4", "-s", "2");
+      String what = main.getSimpleName() + " -p 2 -s 2";
+      assertEquals(what + " exit code, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
+      assertTrue(what + " wrote output", out.exists());
+      assertTrue(what + " wrote a bitmap", chart.exists());
+    }
+  }
+
+  @Test
   public void testGoodThresholdStillConverts() throws Exception {
     Path dir = Files.createTempDirectory("jmotif-cli");
     Path out = dir.resolve("out.txt");
