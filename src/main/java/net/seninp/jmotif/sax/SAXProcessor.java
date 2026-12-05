@@ -39,14 +39,16 @@ public final class SAXProcessor {
    * @param ts the timeseries.
    * @param paaSize the PAA size.
    * @param cuts the alphabet cuts.
-   * @param nThreshold the normalization thresholds.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * 
    * @return The SAX representation for timeseries.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public char[] ts2string(double[] ts, int paaSize, double[] cuts, double nThreshold)
       throws SAXException {
 
+    TSProcessor.checkNormalizationThreshold(nThreshold);
     if (paaSize == ts.length) {
       return tsProcessor.ts2String(tsProcessor.znorm(ts, nThreshold), cuts);
     }
@@ -63,14 +65,16 @@ public final class SAXProcessor {
    * @param ts the input data.
    * @param paaSize the PAA size.
    * @param cuts the Alphabet cuts.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * 
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public SAXRecords ts2saxByChunking(double[] ts, int paaSize, double[] cuts, double nThreshold)
       throws SAXException {
 
+    TSProcessor.checkNormalizationThreshold(nThreshold);
     SAXRecords saxFrequencyData = new SAXRecords();
 
     // Z normalize it
@@ -101,14 +105,17 @@ public final class SAXProcessor {
    * @param windowSize the sliding window size.
    * @param paaSize the PAA size.
    * @param cuts the Alphabet cuts.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @param strategy the NR strategy.
    * 
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public SAXRecords ts2saxViaWindow(double[] ts, int windowSize, int paaSize, double[] cuts,
       NumerosityReductionStrategy strategy, double nThreshold) throws SAXException {
+
+    TSProcessor.checkNormalizationThreshold(nThreshold);
 
     if (windowSize > ts.length) {
       throw new SAXException(
@@ -168,14 +175,17 @@ public final class SAXProcessor {
    * @param windowSize the sliding window size.
    * @param paaSize the PAA size.
    * @param cuts the Alphabet cuts.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @param strategy the NR strategy.
    * 
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public SAXRecords ts2saxViaWindowGlobalZNorm(double[] ts, int windowSize, int paaSize,
       double[] cuts, NumerosityReductionStrategy strategy, double nThreshold) throws SAXException {
+
+    TSProcessor.checkNormalizationThreshold(nThreshold);
 
     // the resulting data structure init
     //
@@ -229,7 +239,7 @@ public final class SAXProcessor {
    * @param windowSize the sliding window size.
    * @param paaSize the PAA size.
    * @param cuts the Alphabet cuts.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @param strategy the NR strategy.
    * @param skips The list of points which shall be skipped during conversion; this feature is
    * particularly important when building a concatenated from pieces time series and junction shall
@@ -237,10 +247,13 @@ public final class SAXProcessor {
    * 
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public SAXRecords ts2saxViaWindowSkipping(double[] ts, int windowSize, int paaSize, double[] cuts,
       NumerosityReductionStrategy strategy, double nThreshold, ArrayList<Integer> skips)
       throws SAXException {
+
+    TSProcessor.checkNormalizationThreshold(nThreshold);
 
     // the resulting data structure init
     //
@@ -394,13 +407,15 @@ public final class SAXProcessor {
    * @param ts the timeseries.
    * @param winSize SAX window size.
    * @param paaSize SAX PAA size.
-   * @param normThreshold the normalization threshold.
+   * @param normThreshold the z-normalization threshold, greater than 0.
    * @return the distance value.
    * @throws Exception if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public double approximationDistancePAA(double[] ts, int winSize, int paaSize,
       double normThreshold) throws Exception {
 
+    TSProcessor.checkNormalizationThreshold(normThreshold);
     double resDistance = 0d;
     int windowCounter = 0;
 
@@ -447,13 +462,15 @@ public final class SAXProcessor {
    * @param winSize SAX window size.
    * @param paaSize SAX PAA size.
    * @param alphabetSize SAX alphabet size.
-   * @param normThreshold the normalization threshold.
+   * @param normThreshold the z-normalization threshold, greater than 0.
    * @return the distance value.
    * @throws Exception if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public double approximationDistanceAlphabet(double[] ts, int winSize, int paaSize,
       int alphabetSize, double normThreshold) throws Exception {
 
+    TSProcessor.checkNormalizationThreshold(normThreshold);
     double resDistance = 0d;
     int windowCounter = 0;
 
@@ -498,16 +515,18 @@ public final class SAXProcessor {
    * @param paaSize the PAA segments number.
    * @param alphabetSize the alphabet size.
    * @param strategy the numerosity reduction strategy.
-   * @param nrThreshold the SAX normalization threshold.
+   * @param nrThreshold the z-normalization threshold, greater than 0.
    * @param shingleSize the shingle size.
    * 
    * @return map of shingle frequencies.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public Map<String, Integer> ts2Shingles(double[] series, int windowSize, int paaSize,
       int alphabetSize, NumerosityReductionStrategy strategy, double nrThreshold, int shingleSize)
       throws SAXException {
 
+    TSProcessor.checkNormalizationThreshold(nrThreshold);
     // build all shingles
     String[] alphabet = new String[alphabetSize];
     for (int i = 0; i < alphabetSize; i++) {

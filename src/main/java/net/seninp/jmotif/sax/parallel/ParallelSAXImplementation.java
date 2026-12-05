@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
+import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.jmotif.sax.datastructure.SAXRecord;
 import net.seninp.jmotif.sax.datastructure.SAXRecords;
@@ -61,14 +62,16 @@ public class ParallelSAXImplementation {
    * @param paaSize the SAX PAA size.
    * @param alphabetSize the SAX alphabet size.
    * @param numRedStrategy the SAX numerosity reduction strategy.
-   * @param normalizationThreshold the normalization threshold.
+   * @param normalizationThreshold the z-normalization threshold, greater than 0.
    * @return a SAX representation of the input time series.
    * @throws SAXException if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public SAXRecords process(double[] timeseries, int threadsNum, int slidingWindowSize, int paaSize,
       int alphabetSize, NumerosityReductionStrategy numRedStrategy, double normalizationThreshold)
       throws SAXException {
 
+    TSProcessor.checkNormalizationThreshold(normalizationThreshold);
     LOGGER.debug("Starting the parallel SAX");
 
     NormalAlphabet na = new NormalAlphabet();

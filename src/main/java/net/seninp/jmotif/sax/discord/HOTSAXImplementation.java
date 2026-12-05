@@ -40,10 +40,11 @@ public class HOTSAXImplementation {
    * @param paaSize SAX PAA value.
    * @param alphabetSize SAX alphabet size.
    * @param strategy the numerosity reduction strategy.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @return The set of discords found within the time series, it may return less than asked for --
    * in this case, there are no more discords.
    * @throws Exception if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,
@@ -68,14 +69,18 @@ public class HOTSAXImplementation {
    * @param paaSize SAX PAA value.
    * @param alphabetSize SAX alphabet size.
    * @param strategy the numerosity reduction strategy.
-   * @param nThreshold the normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @param rnd the random source for the random-search visit order.
    * @return The set of discords found within the time series.
    * @throws Exception if error occurs.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,
       double nThreshold, Random rnd) throws Exception {
+
+    // checks for the overload without rnd too, which delegates here
+    TSProcessor.checkNormalizationThreshold(nThreshold);
 
     // fix the start time
     long start = System.currentTimeMillis();
@@ -435,7 +440,7 @@ public class HOTSAXImplementation {
    * @param series The series.
    * @param from the start of the second window.
    * @param stats per-window mean and standard deviation of {@code series}.
-   * @param nThreshold z-Normalization threshold.
+   * @param nThreshold z-Normalization threshold; not checked here, series2Discords checks it.
    * @param nnDistance the current nearest-neighbour distance ({@code Double.MAX_VALUE} if none).
    * @return the distance, or {@code Double.POSITIVE_INFINITY} if abandoned.
    */
