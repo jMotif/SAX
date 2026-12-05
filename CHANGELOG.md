@@ -64,7 +64,8 @@ history kept in the README.
   threshold and otherwise measured the raw window. That matched `znorm` until 1.1.0, when
   `znorm` began returning zeros below the threshold (commit 246a842, 2016-08-29); since then
   the distance on a flat or near-flat window measured values the SAX word does not encode,
-  and a window holding NaN or an infinite value made the whole result NaN. 2.0.2 aligned
+  and a window holding NaN or an infinite value made the whole result NaN (the alphabet
+  distance infinite for an infinite value). 2.0.2 aligned
   only the threshold comparison (`>` to `>=`). Both methods now always call `znorm`, so a
   window below the threshold, or with a NaN SD, counts as zeros, as it does in the SAX words.
   **Results change** wherever a window's SD is below the threshold, almost always downward.
