@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import com.beust.jcommander.JCommander;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
+import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.util.HeatChart;
 import net.seninp.util.UCRUtils;
 
@@ -54,13 +55,31 @@ public class UCRdataBitmapPrinter {
     BitmapParameters params = new BitmapParameters();
     JCommander jct = new JCommander(params);
 
+    try {
+      convert(jct, args);
+    }
+    catch (IllegalArgumentException e) {
+      // bad input: one error line and the usage on stderr, no stack trace
+      StringBuilder usage = new StringBuilder();
+      jct.getUsageFormatter().usage(usage);
+      System.err.println("Error: " + e.getMessage());
+      System.err.print(usage);
+      System.exit(-10);
+    }
+  }
+
+  private static void convert(JCommander jct, String[] args) throws SAXException, IOException {
+
     if (0 == args.length) {
       jct.usage();
     }
     else {
       
       jct.parse(args);
-      
+
+      // reject a bad threshold before reading the data
+      TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
+
       // get params printed
       //
       StringBuilder sb = new StringBuilder(1024);
@@ -163,7 +182,7 @@ public class UCRdataBitmapPrinter {
       // produce the bitmap
       //
       if (null == BitmapParameters.BITMAP_FILE) {
-        System.exit(10);
+        System.exit(10); // NOPMD - exit code kept as it was in main; convert runs only from main
       }
 
       LOGGER.info("producing bitmap for the dataset");

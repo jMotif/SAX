@@ -75,6 +75,8 @@ Usage: <main class> [options]
       Default: 4
 ```
 
+A threshold of 0, a negative value or NaN prints one `Error:` line and the usage on stderr, and the tool exits with a non-zero code.
+
 The output file lists each window's start index and its SAX word:
 
 ```

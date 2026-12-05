@@ -72,16 +72,29 @@ history kept in the README.
   `BruteForceMotifImplementation.series2BruteForceMotifs`;
   `EMMAImplementation.series2EMMAMotifs`; `ParallelSAXImplementation.process`; and the
   `SAXWorker` constructor. The new `TSProcessor.checkNormalizationThreshold` does the check.
-  Every release accepted any threshold. At 0 or below, a flat window (SD 0) passed the
+  Every release accepted any threshold. At 0 or below, a window with SD 0 passed the
   threshold test and was divided by zero: its z-normalized values were NaN and its SAX word
-  took the first letters, with no error or warning (a constant window, w = 20, PAA 4,
-  alphabet 4: `aaaa` at threshold 0 or -1, `cccc` at 0.01). In 2.0.3 a NaN threshold
-  counted no window as flat, with the same NaN result (constant 1.0: `aaaa`); with the
-  `!(sd >= threshold)` test of the SAX-2 fix above it counted every window as flat, so every
-  window became zeros. `+Infinity` stays allowed and turns every window into zeros.
+  took the first letters, with no error or warning. On master before this change, a
+  constant window (w = 20, PAA 4, alphabet 4, constant 1.0 or 7.7) gave `aaaa` at
+  threshold 0 or -1 and `cccc` at 0.01. In 2.0.3 the constant 1.0 gave the same words; the
+  constant 7.7 gave `aaaa` at every threshold, 0.01 included, because its SD came out NaN
+  (SAX-2 above). A NaN threshold in 2.0.3 counted no window as flat, so the constant 1.0
+  again gave NaN and `aaaa`; with the `!(sd >= threshold)` test of the SAX-2 fix it counted
+  every window as flat, so every window became zeros (`cccc`). `+Infinity` stays allowed
+  and turns every window into zeros.
   **Callers that pass 0, a negative value or NaN now get an exception;** pass a small
   positive value such as 0.01, the CLI default. Input the old version accepted is now
   rejected, so the next release is a minor version.
+- **Command-line errors:** `SAXCLIConverter`, `TSBitmapPrinter` and `UCRdataBitmapPrinter`
+  check `--threshold` before reading the data. A bad threshold, or another
+  `IllegalArgumentException` from bad input, now prints one `Error:` line and the usage on
+  stderr and exits with -10 (246 on Linux), without a stack trace. On master before this
+  change `--threshold 0` ran and wrote output with exit 0 (flat windows got NaN and first
+  letters); with the check above alone it ended in an `IllegalArgumentException` stack
+  trace, exit 1. `UCRdataBitmapPrinter -p 0`, which failed
+  in the heat map with a stack trace (exit 1), now gives the `Error:` line too. Other bad
+  input (a window longer than the series, an unknown alphabet size, an option value that
+  does not parse) still ends in a stack trace.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
