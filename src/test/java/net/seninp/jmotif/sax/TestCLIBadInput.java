@@ -70,16 +70,19 @@ public class TestCLIBadInput {
   @Test
   public void testBadThresholdIsAnErrorLine() throws Exception {
     Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
-    String[] data = { SERIES, SERIES, UCR };
-    for (int i = 0; i < mains.length; i++) {
+    for (Class<?> main : mains) {
       for (String t : new String[] { "0", "-0.01", "NaN" }) {
         Path dir = Files.createTempDirectory("jmotif-cli");
         File out = dir.resolve("out.txt").toFile();
-        Run run = run(dir, mains[i], "-d", data[i], "-o", out.getPath(), "--threshold", t);
-        String what = mains[i].getSimpleName() + " --threshold " + t;
+        // the data file does not exist: only a check made before reading the data gives the
+        // threshold error; without it the missing file ends in a stack trace
+        String missing = dir.resolve("no-such-file.txt").toString();
+        Run run = run(dir, main, "-d", missing, "-o", out.getPath(), "--threshold", t);
+        String what = main.getSimpleName() + " --threshold " + t;
         assertUsageError(what, run,
             "normalization threshold must be > 0, got " + Double.parseDouble(t));
-        // the threshold is checked before the data is read
+        // exit -10: 246 on Linux and macOS, -10 on Windows
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
         assertTrue(what + ": first stderr line", run.stderr.startsWith("Error: "));
         assertFalse(what + " wrote output", out.exists());
       }
@@ -93,6 +96,12 @@ public class TestCLIBadInput {
     Run run = run(dir, UCRdataBitmapPrinter.class, "-d", UCR, "-o",
         dir.resolve("out.txt").toString(), "-b", dir.resolve("chart.png").toString(), "-p", "0");
     assertUsageError("UCRdataBitmapPrinter -p 0", run, "");
+    // a non-numeric value in UCR data throws NumberFormatException, an IllegalArgumentException
+    Path bad = dir.resolve("bad_TRAIN");
+    Files.writeString(bad, "1 0.5 abc 0.7\n");
+    run = run(dir, UCRdataBitmapPrinter.class, "-d", bad.toString(), "-o",
+        dir.resolve("out2.txt").toString());
+    assertUsageError("UCRdataBitmapPrinter, non-numeric data", run, "");
   }
 
   @Test

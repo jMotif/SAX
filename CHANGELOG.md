@@ -91,10 +91,11 @@ history kept in the README.
   stderr and exits with -10 (246 on Linux), without a stack trace. On master before this
   change `--threshold 0` ran and wrote output with exit 0 (flat windows got NaN and first
   letters); with the check above alone it ended in an `IllegalArgumentException` stack
-  trace, exit 1. `UCRdataBitmapPrinter -p 0`, which failed
-  in the heat map with a stack trace (exit 1), now gives the `Error:` line too. Other bad
-  input (a window longer than the series, an unknown alphabet size, an option value that
-  does not parse) still ends in a stack trace.
+  trace, exit 1. Two other `UCRdataBitmapPrinter` inputs that ended in a stack trace
+  (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
+  data with a non-numeric value (`NumberFormatException`, `Error: For input string:
+  "abc"`). Other bad input (a window longer than the series, an unknown alphabet size, an
+  option value that does not parse) still ends in a stack trace.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
