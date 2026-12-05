@@ -331,10 +331,13 @@ public class TSProcessor {
    * @param ts The timeseries to approximate.
    * @param paaSize The desired length of approximated timeseries.
    * @return PAA-approximated timeseries.
-   * @throws SAXException if error occurs.
+   * @throws SAXException if the PAA size is below 1 or greater than the timeseries length.
    * 
    */
   public double[] paa(double[] ts, int paaSize) throws SAXException {
+    if (paaSize < 1) {
+      throw new SAXException("PAA size must be > 0, got " + paaSize);
+    }
     // fix the length
     int len = ts.length;
     if (len < paaSize) {
@@ -399,8 +402,10 @@ public class TSProcessor {
    * @param vals The timeseries.
    * @param cuts The cut intervals.
    * @return The timeseries SAX representation.
+   * @throws IllegalArgumentException if there are more cuts than the alphabet has letters for.
    */
   public char[] ts2String(double[] vals, double[] cuts) {
+    checkCuts(cuts);
     char[] res = new char[vals.length];
     for (int i = 0; i < vals.length; i++) {
       res[i] = num2char(vals[i], cuts);
@@ -430,8 +435,10 @@ public class TSProcessor {
    * @param value the value to map.
    * @param cuts the array of intervals.
    * @return character corresponding to numeric value.
+   * @throws IllegalArgumentException if there are more cuts than the alphabet has letters for.
    */
   public char num2char(double value, double[] cuts) {
+    checkCuts(cuts);
     int idx = 0;
     if (value >= 0) {
       idx = cuts.length;
@@ -445,6 +452,20 @@ public class TSProcessor {
       }
     }
     return ALPHABET[idx];
+  }
+
+  /**
+   * Checks that every interval the cuts make has a letter: n cuts make n + 1 intervals, and
+   * {@link #ALPHABET} has 26 letters. More cuts ended in ArrayIndexOutOfBoundsException.
+   *
+   * @param cuts the array of intervals.
+   * @throws IllegalArgumentException if there are more than 25 cuts.
+   */
+  private static void checkCuts(double[] cuts) {
+    if (cuts.length >= ALPHABET.length) {
+      throw new IllegalArgumentException("at most " + (ALPHABET.length - 1) + " cuts ("
+          + ALPHABET.length + " letters) are supported, got " + cuts.length);
+    }
   }
 
   /**

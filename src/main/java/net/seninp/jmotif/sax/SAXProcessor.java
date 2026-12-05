@@ -89,7 +89,8 @@ public final class SAXProcessor {
     // create the datastructure
     for (int i = 0; i < currentString.length; i++) {
       char c = currentString[i];
-      int pos = (int) Math.floor(i * ts.length / currentString.length);
+      // in long: i * ts.length overflows int for long series (n = 100000, PAA 30000)
+      int pos = (int) ((long) i * ts.length / currentString.length);
       saxFrequencyData.add(String.valueOf(c).toCharArray(), pos);
     }
 
@@ -187,6 +188,11 @@ public final class SAXProcessor {
 
     TSProcessor.checkNormalizationThreshold(nThreshold);
 
+    if (windowSize > ts.length) {
+      throw new SAXException(
+          "Unable to saxify via window, window size is greater than the timeseries length...");
+    }
+
     // the resulting data structure init
     //
     SAXRecords saxFrequencyData = new SAXRecords();
@@ -254,6 +260,11 @@ public final class SAXProcessor {
       throws SAXException {
 
     TSProcessor.checkNormalizationThreshold(nThreshold);
+
+    if (windowSize > ts.length) {
+      throw new SAXException(
+          "Unable to saxify via window, window size is greater than the timeseries length...");
+    }
 
     // the resulting data structure init
     //

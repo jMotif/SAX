@@ -74,4 +74,20 @@ public class BitmapParameters {
     }
   }
 
+  /**
+   * Checks the shingle size against the PAA size. A shingle longer than the SAX word gave all-zero
+   * counts (and in UCRdataBitmapPrinter a failure in the heat map after writing the output); 0 and
+   * below ended in StackOverflowError.
+   *
+   * @param shingleSize the shingle size.
+   * @param paaSize the PAA size.
+   * @throws IllegalArgumentException if the shingle size is below 1 or above the PAA size.
+   */
+  static void checkShingleSize(int shingleSize, int paaSize) {
+    if (shingleSize < 1 || shingleSize > paaSize) {
+      throw new IllegalArgumentException("shingle size must be between 1 and the PAA size ("
+          + paaSize + "), got " + shingleSize);
+    }
+  }
+
 }

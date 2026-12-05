@@ -79,6 +79,14 @@ history kept in the README.
   constant raw window already gave 0. In jmotif-gi `RulePruner.sample` only `approxDist`
   changes; grammar size, pruning and coverage do not, and no GI or GrammarViz caller ranks
   parameters by `approxDist`.
+- **Chunking positions on long series (SAX-12):** `ts2saxByChunking` computed each letter's
+  position as `i * ts.length / paaSize` in `int` arithmetic, which overflows once `i *
+  ts.length` passes 2^31 - 1 for some letter index `i`. For a series of 100,000 points and PAA
+  size 30,000, 8,525 of the 30,000 positions came out negative (down to -71,582), with no
+  error. The formula came in with 1.0.10 (af2087e, 2016-08-26; before it each letter's position
+  was its index). The product is now computed in `long`. **Results change** only where it
+  overflowed: the largest index is PAA size - 1, so positions change only where the series
+  length times (PAA size - 1) exceeds 2^31 - 1; other inputs give the same positions.
 
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the
@@ -114,35 +122,73 @@ history kept in the README.
   trace, exit 1. Two other `UCRdataBitmapPrinter` inputs that ended in a stack trace
   (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
   data with a non-numeric value (`NumberFormatException`, `Error: For input string:
-  "abc"`). Other bad input (a window longer than the series, an unknown alphabet size) still
-  ends in a stack trace; for an option value that does not parse, see the next entry.
+  "abc"`). For an option value that does not parse, see the next entry; for the inputs
+  `SAXCLIConverter` now also checks, see "More command-line checks" below. In the bitmap
+  printers a window longer than the series or an unknown alphabet size still ends in a stack
+  trace.
 - **Unknown options, `--help` and `-p 0` in the command-line tools:** `SAXCLIConverter`,
   `TSBitmapPrinter` and `UCRdataBitmapPrinter` put every argument they did not recognise into
-  an unused list. A stray word has been ignored since the bitmap printers were added (0.3.0)
-  and since `SAXCLIConverter` took named options (0.5.0; before, it read positional
-  arguments). An unknown option such as `--bogus 5` or `--threshold=0.5` (JCommander reads
-  only `--threshold 0.5`) has been ignored since 1.2.0: up to 1.1.4 the tools used JCommander
-  1.48 or 1.58, which rejected it with a `ParameterException: Unknown option` stack trace and
-  exit 1, and JCommander 1.78 (1.1.5, tagged but not published, and 1.2.0) puts it in the
-  list. An ignored argument let the tool run on its defaults and exit 0 when `-d` (and, for
-  `SAXCLIConverter`, `-o`) was given; otherwise the tool ended in a `NullPointerException`.
-  No tool read `--help` or `-h`: `SAXCLIConverter` had no such option (up to 1.1.4 it was
-  rejected as unknown), and the bitmap printers declared it but never read it. With a full
-  command line the tool ignored it and ran; without `-d` (or `-o`, as above) it ended in the
-  same `NullPointerException`. `TSBitmapPrinter -p 0` wrote its output from empty SAX words
-  and exited 0; `UCRdataBitmapPrinter -p 0` wrote its output file and then failed in the heat
-  map; `-p -1` threw `NegativeArraySizeException` in both. Now an unknown option or a stray
-  argument prints `Error: unknown option: --bogus` (or `Error: unexpected argument: stray`)
-  and the usage on stderr and exits -10 (246 on Linux); `-p` below 1 does the same with
-  `Error: PAA size must be > 0, got 0`, before reading the data; both write nothing. An
-  option value that does not parse, such as `-w abc`, also gives the `Error:` line now
-  instead of a stack trace. `--help` and `-h` print the usage on stdout and exit 0, as
-  running a tool with no arguments does. Valid command lines give the same output as before.
+  an unused list. A stray word has been ignored since the bitmap printers were added (0.3.0;
+  the first release on Maven Central with them is 0.3.3) and since `SAXCLIConverter` took named
+  options (0.5.0; before, it read positional arguments). An unknown option such as `--bogus 5`
+  or `--threshold=0.5` (JCommander reads only `--threshold 0.5`) has been ignored since 1.2.0:
+  up to 1.1.4 the tools used JCommander 1.48 or 1.58, which rejected it with a
+  `ParameterException: Unknown option` stack trace and exit 1 (in 0.5.0 to 1.0.2
+  `SAXCLIConverter` caught it, printed the stack trace and exited -1, 255 on Linux), and
+  JCommander 1.78 (1.1.5, released on GitHub only, and 1.2.0) puts it in the list. An ignored
+  argument let the tool run on its defaults and exit 0 when `-d` (and, for `SAXCLIConverter`,
+  `-o`) was given; before 1.0.10 (8e5b94f) the bitmap printers had no default for `-o` and `-b`
+  and needed them too. Otherwise the tool ended in a `NullPointerException`. No tool read
+  `--help` or `-h`: `SAXCLIConverter` had no such option (up to 1.1.4 it was rejected as
+  unknown), and the bitmap printers declared it but never read it. With a full command line the
+  tool ignored it and ran; without `-d` (or `-o`, as above) it ended in the same
+  `NullPointerException`. `TSBitmapPrinter -p 0` wrote its output from empty SAX words and
+  exited 0; `UCRdataBitmapPrinter -p 0` wrote its output file and then failed in the heat map;
+  `-p -1` threw `NegativeArraySizeException` in both. Now an unknown option or a stray argument
+  prints `Error: unknown option: --bogus` (or `Error: unexpected argument: stray`) and the
+  usage on stderr and exits -10 (246 on Linux); `-p` below 1 does the same with `Error: PAA
+  size must be > 0, got 0`, before reading the data; both write nothing. An option value that
+  does not parse, such as `-w abc`, also gives the `Error:` line now instead of a stack trace.
+  `--help` and `-h` print the usage on stdout and exit 0, as running a tool with no arguments
+  does. Valid command lines give the same output as before.
+- **Input checks in the library (SAX-12):** `ts2saxViaWindowGlobalZNorm` and
+  `ts2saxViaWindowSkipping` now throw `SAXException` for a window longer than the series, as
+  `ts2saxViaWindow` has since 1.0.8; they returned no words. `TSProcessor.paa` throws
+  `SAXException` (`PAA size must be > 0, got 0`) for a PAA size below 1; a size of 0 returned
+  an empty array, so every SAX word was empty, and a negative size threw
+  `NegativeArraySizeException`. `TSProcessor.ts2String` and `num2char(double, double[])`
+  throw `IllegalArgumentException` (`at most 25 cuts (26 letters) are supported, got 30`) for
+  26 or more cuts; a value above the 26th cut threw `ArrayIndexOutOfBoundsException`.
+  `NormalAlphabet` gives at most 19 cuts, so only custom cuts reach that check. The
+  behaviour replaced here is that of master before this change and of 2.0.3. **Callers that
+  passed these inputs now get an exception** of a type the method already declares, or
+  `IllegalArgumentException`.
+- **More command-line checks (SAX-21):** `SAXCLIConverter` now requires `--data` and `--out`
+  (the usage marks them `*`); without either it has ended in a `NullPointerException` stack
+  trace since it took named options in 0.5.0 (exit 1; in 0.5.0 to 1.0.2, exit 255). It rejects
+  `-p` below 1 and an alphabet size outside 2 to 20 before reading the data, and a window
+  longer than the series right after reading it. On master before this change `-p 0` wrote
+  empty words and exited 0, `-p -1` threw `NegativeArraySizeException` (exit 1), and the other
+  two ended in a `SAXException` stack trace, exit -1 (255 on Linux). `TSBitmapPrinter` and
+  `UCRdataBitmapPrinter` reject a shingle size below 1 or above the PAA size before reading the
+  data. A shingle size of 0 or below ended in `StackOverflowError`; one above the PAA size (for
+  example `-p 1` with the default `-s 2`) gave all-zero counts, and `TSBitmapPrinter` wrote
+  them and exited 0 while `UCRdataBitmapPrinter` wrote them and then failed in the heat map.
+  Each case now prints one `Error:` line and the usage on stderr, exits -10 (246 on Linux) and
+  writes nothing. Valid command lines give the same output as before.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
   after the release, so a `mvn install` from master put unreleased code into the local
   repository under the released coordinates (SAX-22).
+- **No `simplelogger.properties` in the jar (SAX-23):** every jar since 1.0.7 (eb048bc,
+  2016-03-09) shipped a configuration file for the slf4j-simple backend. Up to 1.1.4 that
+  backend was a dependency; from 1.1.5 on the file mattered only to applications that use
+  slf4j-simple themselves, where it could take the place of their own file on the classpath.
+  Such applications now get their own settings, or slf4j-simple's defaults, which differ from
+  the shipped file only in printing full logger names
+  (`net.seninp.jmotif.sax.bitmap.TSBitmapPrinter` instead of `TSBitmapPrinter`). The tests
+  use Logback and are unaffected.
 
 ### Docs
 - **`mvn javadoc:javadoc` passes:** it failed with 5 doclint errors in the vendored
