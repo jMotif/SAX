@@ -55,6 +55,8 @@ Usage: <main class> [options]
       Default: 3
     --data, -d
       The input file name
+    --help, -h
+      Print this usage text
     --out, -o
       The output file name
     --strategy

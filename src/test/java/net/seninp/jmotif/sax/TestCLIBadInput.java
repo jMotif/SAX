@@ -115,9 +115,10 @@ public class TestCLIBadInput {
   public void testUnknownOptionIsAnErrorLine() throws Exception {
     // each run would succeed without the bad argument; before, the tools ignored it and exited 0
     Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
-    String[][] bad = { { "--bogus", "5" }, { "stray" }, { "--threshold=0.5" } };
-    String[] message = { "unknown option: --bogus", "unexpected argument: stray",
-        "unknown option: --threshold=0.5" };
+    // -x: a single-dash unknown option is an option too, not a stray word
+    String[][] bad = { { "--bogus", "5" }, { "-x" }, { "stray" }, { "--threshold=0.5" } };
+    String[] message = { "unknown option: --bogus", "unknown option: -x",
+        "unexpected argument: stray", "unknown option: --threshold=0.5" };
     for (Class<?> main : mains) {
       String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
       for (int i = 0; i < bad.length; i++) {
@@ -163,17 +164,23 @@ public class TestCLIBadInput {
     // failed in the heat map after writing it) and -p -1 threw NegativeArraySizeException
     Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
     for (Class<?> main : mains) {
-      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
       for (String p : new String[] { "0", "-1" }) {
-        Path dir = Files.createTempDirectory("jmotif-cli");
-        File out = dir.resolve("out.txt").toFile();
-        File chart = dir.resolve("chart.png").toFile();
-        Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.getPath(), "-p", p);
-        String what = main.getSimpleName() + " -p " + p;
-        assertUsageError(what, run, "PAA size must be > 0, got " + p);
-        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
-        assertFalse(what + " wrote output", out.exists());
-        assertFalse(what + " wrote a bitmap", chart.exists());
+        for (boolean dataExists : new boolean[] { true, false }) {
+          Path dir = Files.createTempDirectory("jmotif-cli");
+          File out = dir.resolve("out.txt").toFile();
+          File chart = dir.resolve("chart.png").toFile();
+          // with a data file that does not exist, only a check made before reading the data gives
+          // the PAA error; without it the missing file ends in a different error
+          String data = !dataExists ? dir.resolve("no-such-file.txt").toString()
+              : UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+          Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.getPath(), "-p",
+              p);
+          String what = main.getSimpleName() + " -p " + p + (dataExists ? "" : ", no data file");
+          assertUsageError(what, run, "PAA size must be > 0, got " + p);
+          assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+          assertFalse(what + " wrote output", out.exists());
+          assertFalse(what + " wrote a bitmap", chart.exists());
+        }
       }
     }
   }
