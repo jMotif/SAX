@@ -22,12 +22,12 @@ public class SAXCLIParameters {
 
   // dataset
   //
-  @Parameter(names = { "--data", "-d" }, description = "The input file name")
+  @Parameter(names = { "--data", "-d" }, description = "The input file name", required = true)
   public static String IN_FILE;
 
   // output
   //
-  @Parameter(names = { "--out", "-o" }, description = "The output file name")
+  @Parameter(names = { "--out", "-o" }, description = "The output file name", required = true)
   public static String OUT_FILE;
 
   // discretization parameters

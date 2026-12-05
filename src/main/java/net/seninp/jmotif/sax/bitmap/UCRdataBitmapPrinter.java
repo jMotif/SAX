@@ -83,9 +83,11 @@ public class UCRdataBitmapPrinter {
         return;
       }
 
-      // reject a bad threshold or PAA size before reading the data
+      // reject a bad threshold, PAA size or shingle size before reading the data
       TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
       BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
+      BitmapParameters.checkShingleSize(BitmapParameters.SHINGLE_SIZE,
+          BitmapParameters.SAX_PAA_SIZE);
 
       // get params printed
       //

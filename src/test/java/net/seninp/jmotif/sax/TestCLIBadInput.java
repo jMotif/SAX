@@ -186,6 +186,108 @@ public class TestCLIBadInput {
   }
 
   @Test
+  public void testConverterNeedsDataAndOut() throws Exception {
+    // before, a missing --data or --out ended in a NullPointerException stack trace, exit 1
+    Path dir = Files.createTempDirectory("jmotif-cli");
+    File out = dir.resolve("out.txt").toFile();
+    String[][] args = { { "-o", out.getPath() }, { "-d", SERIES }, { "-w", "10" } };
+    String[] message = { "The following option is required: [--data | -d]",
+        "The following option is required: [--out | -o]",
+        "The following options are required: [--data | -d], [--out | -o]" };
+    for (int i = 0; i < args.length; i++) {
+      Run run = run(dir, SAXCLIConverter.class, args[i]);
+      String what = "SAXCLIConverter " + String.join(" ", args[i]);
+      assertUsageError(what, run, message[i]);
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertTrue(what + ": first stderr line", run.stderr.startsWith("Error: " + message[i]));
+      assertFalse(what + " wrote output", out.exists());
+    }
+  }
+
+  @Test
+  public void testConverterSizesAreErrorLines() throws Exception {
+    // before, -p 0 wrote empty words and exited 0, -p -1 threw NegativeArraySizeException, and
+    // an alphabet size without cuts ended in a SAXException stack trace, exit 255
+    String[][] bad = { { "-p", "0" }, { "-p", "-1" }, { "-a", "1" }, { "-a", "21" } };
+    String[] message = { "PAA size must be > 0, got 0", "PAA size must be > 0, got -1",
+        "alphabet size must be between 2 and 20, got 1",
+        "alphabet size must be between 2 and 20, got 21" };
+    for (int i = 0; i < bad.length; i++) {
+      for (boolean dataExists : new boolean[] { true, false }) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        // with a data file that does not exist, only a check made before reading the data gives
+        // this error; without it the missing file ends in a different error
+        String data = dataExists ? SERIES : dir.resolve("no-such-file.txt").toString();
+        List<String> args = new ArrayList<String>(Arrays.asList("-d", data, "-o", out.getPath()));
+        args.addAll(Arrays.asList(bad[i]));
+        Run run = run(dir, SAXCLIConverter.class, args.toArray(new String[args.size()]));
+        String what = "SAXCLIConverter " + String.join(" ", bad[i])
+            + (dataExists ? "" : ", no data file");
+        assertUsageError(what, run, message[i]);
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertFalse(what + " wrote output", out.exists());
+      }
+    }
+  }
+
+  @Test
+  public void testConverterWindowLongerThanSeries() throws Exception {
+    // before, a window longer than the series ended in a SAXException stack trace, exit 255
+    Path dir = Files.createTempDirectory("jmotif-cli");
+    Path series = dir.resolve("short.txt");
+    Files.writeString(series, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n");
+    File out = dir.resolve("out.txt").toFile();
+    for (String threads : new String[] { "1", "2" }) {
+      Run run = run(dir, SAXCLIConverter.class, "-d", series.toString(), "-o", out.getPath(),
+          "-w", "11", "-p", "2", "-t", threads);
+      String what = "SAXCLIConverter -w 11 -t " + threads + " on 10 points";
+      assertUsageError(what, run, "window size 11 is longer than the series (10 points)");
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertFalse(what + " wrote output", out.exists());
+    }
+    // a window as long as the series gives one word
+    Run run = run(dir, SAXCLIConverter.class, "-d", series.toString(), "-o", out.getPath(), "-w",
+        "10", "-p", "2");
+    assertEquals("-w 10, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
+    assertEquals(Arrays.asList("0, ac"), Files.readAllLines(out.toPath()));
+  }
+
+  @Test
+  public void testShingleSizeOutOfRangeIsAnErrorLine() throws Exception {
+    // before, -s 0 and -s -1 ended in StackOverflowError; a shingle longer than the PAA size gave
+    // all-zero counts (TSBitmapPrinter, exit 0) or failed in the heat map after writing the output
+    // (UCRdataBitmapPrinter)
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    String[][] bad = { { "-s", "0" }, { "-s", "-1" }, { "-p", "1" }, { "-p", "3", "-s", "4" } };
+    String[] message = { "shingle size must be between 1 and the PAA size (6), got 0",
+        "shingle size must be between 1 and the PAA size (6), got -1",
+        "shingle size must be between 1 and the PAA size (1), got 2",
+        "shingle size must be between 1 and the PAA size (3), got 4" };
+    for (Class<?> main : mains) {
+      for (int i = 0; i < bad.length; i++) {
+        for (boolean dataExists : new boolean[] { true, false }) {
+          Path dir = Files.createTempDirectory("jmotif-cli");
+          File out = dir.resolve("out.txt").toFile();
+          File chart = dir.resolve("chart.png").toFile();
+          String data = !dataExists ? dir.resolve("no-such-file.txt").toString()
+              : UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+          List<String> args = new ArrayList<String>(
+              Arrays.asList("-d", data, "-o", out.getPath(), "-b", chart.getPath()));
+          args.addAll(Arrays.asList(bad[i]));
+          Run run = run(dir, main, args.toArray(new String[args.size()]));
+          String what = main.getSimpleName() + " " + String.join(" ", bad[i])
+              + (dataExists ? "" : ", no data file");
+          assertUsageError(what, run, message[i]);
+          assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+          assertFalse(what + " wrote output", out.exists());
+          assertFalse(what + " wrote a bitmap", chart.exists());
+        }
+      }
+    }
+  }
+
+  @Test
   public void testGoodThresholdStillConverts() throws Exception {
     Path dir = Files.createTempDirectory("jmotif-cli");
     Path out = dir.resolve("out.txt");

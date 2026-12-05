@@ -53,11 +53,11 @@ Usage: <main class> [options]
     --alphabet_size, -a
       SAX alphabet size
       Default: 3
-    --data, -d
+  * --data, -d
       The input file name
     --help, -h
       Print this usage text
-    --out, -o
+  * --out, -o
       The output file name
     --strategy
       SAX numerosity reduction strategy
@@ -77,7 +77,7 @@ Usage: <main class> [options]
       Default: 4
 ```
 
-A threshold of 0, a negative value or NaN prints one `Error:` line and the usage on stderr, and the tool exits with a non-zero code.
+Options marked `*` are required. A missing `-d` or `-o`, a threshold of 0, a negative value or NaN, a PAA size below 1, an alphabet size outside 2 to 20, or a window longer than the series prints one `Error:` line and the usage on stderr, and the tool exits with a non-zero code.
 
 The output file lists each window's start index and its SAX word:
 

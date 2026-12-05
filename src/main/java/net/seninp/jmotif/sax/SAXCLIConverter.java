@@ -55,8 +55,11 @@ public final class SAXCLIConverter {
           return;
         }
 
-        // reject a bad threshold before reading the data
+        // reject a bad threshold, PAA size or alphabet size before reading the data
         TSProcessor.checkNormalizationThreshold(SAXCLIParameters.SAX_NORM_THRESHOLD);
+        NormalAlphabet na = new NormalAlphabet();
+        checkSizes(SAXCLIParameters.SAX_PAA_SIZE, SAXCLIParameters.SAX_ALPHABET_SIZE,
+            na.getMaxSize());
 
         // get params printed
         //
@@ -81,6 +84,7 @@ public final class SAXCLIConverter {
 
         String dataFName = SAXCLIParameters.IN_FILE;
         double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
+        checkWindowSize(SAXCLIParameters.SAX_WINDOW_SIZE, ts.length);
 
         Integer slidingWindowSize = Integer.valueOf(SAXCLIParameters.SAX_WINDOW_SIZE);
         Integer paaSize = Integer.valueOf(SAXCLIParameters.SAX_PAA_SIZE);
@@ -90,7 +94,6 @@ public final class SAXCLIConverter {
 
         Double nThreshold = SAXCLIParameters.SAX_NORM_THRESHOLD;
 
-        NormalAlphabet na = new NormalAlphabet();
         SAXProcessor sp = new SAXProcessor();
 
         Integer threadsNum = SAXCLIParameters.THREADS_NUM;
@@ -139,6 +142,39 @@ public final class SAXCLIConverter {
       System.exit(-1);
     }
 
+  }
+
+  /**
+   * Checks the PAA and alphabet sizes. PAA size 0 wrote empty words and exited 0, -1 threw
+   * NegativeArraySizeException; an alphabet size without cuts threw SAXException.
+   *
+   * @param paaSize the PAA size.
+   * @param alphabetSize the alphabet size.
+   * @param maxAlphabetSize the largest alphabet size the alphabet has cuts for.
+   * @throws IllegalArgumentException if a size is out of range.
+   */
+  static void checkSizes(int paaSize, int alphabetSize, int maxAlphabetSize) {
+    if (paaSize < 1) {
+      throw new IllegalArgumentException("PAA size must be > 0, got " + paaSize);
+    }
+    if (alphabetSize < 2 || alphabetSize > maxAlphabetSize) {
+      throw new IllegalArgumentException(
+          "alphabet size must be between 2 and " + maxAlphabetSize + ", got " + alphabetSize);
+    }
+  }
+
+  /**
+   * Checks that the window fits in the series; a longer one threw SAXException.
+   *
+   * @param windowSize the sliding window size.
+   * @param seriesLength the number of points read.
+   * @throws IllegalArgumentException if the window is longer than the series.
+   */
+  static void checkWindowSize(int windowSize, int seriesLength) {
+    if (windowSize > seriesLength) {
+      throw new IllegalArgumentException("window size " + windowSize
+          + " is longer than the series (" + seriesLength + " points)");
+    }
   }
 
 }
