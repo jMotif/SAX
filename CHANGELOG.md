@@ -176,8 +176,9 @@ history kept in the README.
   them and exited 0 while `UCRdataBitmapPrinter` wrote them and then failed in the heat map.
   Each case now prints one `Error:` line and the usage on stderr, exits -10 (246 on Linux) and
   writes nothing. Valid command lines give the same output as before.
-- **NaN values are imputed (ruling of 2026-12-05):** every public method that takes a time
-  series replaces its NaN values by linear interpolation before any other work, with the new
+- **NaN values are imputed (ruling of 2026-12-05):** the `SAXProcessor` conversions, the
+  discord and motif searches and `ParallelSAXImplementation.process` replace the NaN values of
+  their input series by linear interpolation before any other work, with the new
   `TSProcessor.interpolateNaN`. A run of NaN between the valid values at `i0` and `i1` gets
   `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)` at each `k`, evaluated in that order in
   double precision; NaN before the first valid value take that value, and NaN after the last
@@ -190,13 +191,17 @@ history kept in the README.
   `BruteForceDiscordImplementation.series2BruteForceDiscords`;
   `BruteForceMotifImplementation.series2BruteForceMotifs`; `EMMAImplementation.series2EMMAMotifs`;
   and `ParallelSAXImplementation.process`, and through them the three command-line tools.
-  `TSProcessor.znorm`, `paa` and the other `TSProcessor` methods, and `SAXWorker`, take NaN as
-  before. In 2.0.3 a window holding a NaN got the first letters, and so did every letter of a
+  `TSProcessor.znorm`, `paa` and the other `TSProcessor` helpers, and `SAXWorker`, do not
+  impute: they take NaN as before (`znorm` of a window holding a NaN gives zeros, and `paa`
+  gives NaN for a segment that holds one). Callers that use them directly must call
+  `interpolateNaN` first. In 2.0.3 a window holding a NaN got the first letters, and so did every letter of a
   whole-series z-normalization (`ts2string`, `ts2saxByChunking`, `ts2saxViaWindowGlobalZNorm`);
   on master before this change such windows were zeros, the middle letters (SAX-2 above). For
-  example, on a 40-point noisy ramp with a NaN at 5 (w = 10, PAA 4, alphabet 4) windows 0 to 5
-  gave `aaaa` in 2.0.3 and `cccc` on master; they now give `abcd`, `abcd`, `abcd`, `aacd`,
-  `abcd` and `abcd`. **Results change** for every series that holds a NaN. Series without NaN
+  example, take `x[i] = i + 2 * Math.sin(i)` for i = 0 to 39 with `x[5] = NaN`, w = 10, PAA 4,
+  alphabet 4 and no numerosity reduction. In 2.0.3 windows 0 to 5 gave `aaaa` and
+  `ts2saxByChunking` with PAA 8 gave `aaaaaaaa`; on master they gave `cccc` and `cccccccc`. They
+  now give `abcd`, `aacd`, `aadd`, `abdd`, `accd` and `abbd`, and `aaabcddd`. Window 6, which
+  holds no NaN, gives `abbd` in all three. **Results change** for every series that holds a NaN. Series without NaN
   give the same results as before: 40 settings of 15 calls on five series, and 60 runs of the
   command-line tools, were byte-identical.
 - **Discords below the tolerance are not reported (ruling of 2026-12-05):** brute force and

@@ -134,7 +134,7 @@ The output matches the command-line example above (`0, aabc`, `8, aacc`, `14, ab
 
 The z-normalization threshold must be finite and greater than 0: a window whose standard deviation is below it z-normalizes to zeros (the middle letters). Every method that takes a threshold throws `IllegalArgumentException` for 0, a negative value, NaN or infinity.
 
-Every method that takes a time series first replaces its NaN values by linear interpolation (`TSProcessor.interpolateNaN`): a run of NaN gets a straight line between its neighbours, and NaN at either end take the nearest valid value. A series of NaN only throws `IllegalArgumentException`. Brute-force and HOT-SAX discord search report no discord whose nearest-neighbour distance is below `DiscordRecords.DISCORD_TOLERANCE` (1e-9): such a distance means the pattern repeats.
+The `SAXProcessor` conversions, the discord and motif searches and `ParallelSAXImplementation.process` first replace the NaN values of their input series by linear interpolation (`TSProcessor.interpolateNaN`): a run of NaN gets a straight line between its neighbours, and NaN at either end take the nearest valid value. A series of NaN only throws `IllegalArgumentException`. The `TSProcessor` helpers (`znorm`, `paa` and the others) and `SAXWorker` do not impute: `znorm` turns a window that holds a NaN into zeros, and `paa` gives NaN for a segment that holds one. Call `TSProcessor.interpolateNaN` first when you use them directly. Brute-force and HOT-SAX discord search report no discord whose nearest-neighbour distance is below `DiscordRecords.DISCORD_TOLERANCE` (1e-9): such a distance means the pattern repeats.
 
 ### Multi-threaded discretization via a sliding window
 
