@@ -10,6 +10,7 @@ import java.util.TreeSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.beust.jcommander.JCommander;
+import com.beust.jcommander.ParameterException;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
@@ -49,10 +50,10 @@ public class TSBitmapPrinter {
     JCommander jct = new JCommander(params);
 
     try {
-      convert(jct, args);
+      convert(jct, params, args);
     }
-    catch (IllegalArgumentException e) {
-      // bad input: one error line and the usage on stderr, no stack trace
+    catch (IllegalArgumentException | ParameterException e) {
+      // bad input or an unknown option: one error line and the usage on stderr, no stack trace
       StringBuilder usage = new StringBuilder();
       jct.getUsageFormatter().usage(usage);
       System.err.println("Error: " + e.getMessage());
@@ -61,7 +62,8 @@ public class TSBitmapPrinter {
     }
   }
 
-  private static void convert(JCommander jct, String[] args) throws SAXException, IOException {
+  private static void convert(JCommander jct, BitmapParameters params, String[] args)
+      throws SAXException, IOException {
 
     if (0 == args.length) {
       jct.usage();
@@ -69,9 +71,14 @@ public class TSBitmapPrinter {
     else {
       
       jct.parse(args);
+      if (params.help) {
+        jct.usage();
+        return;
+      }
 
-      // reject a bad threshold before reading the data
+      // reject a bad threshold or PAA size before reading the data
       TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
+      BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
 
       // get params printed
       //

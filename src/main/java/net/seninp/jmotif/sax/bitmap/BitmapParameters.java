@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.beust.jcommander.Parameter;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
+import net.seninp.jmotif.sax.UnknownArgumentValidator;
 
 /**
  * Parameters accepted by the bitmap printer and their default values.
@@ -15,7 +16,7 @@ public class BitmapParameters {
 
   // general setup
   //
-  @Parameter
+  @Parameter(validateWith = UnknownArgumentValidator.class)
   public List<String> parameters = new ArrayList<String>();
 
   @Parameter(names = "--verbose", description = "Level of verbosity")
@@ -59,5 +60,18 @@ public class BitmapParameters {
   @Parameter(names = { "--shingle_size",
       "-s" }, description = "Shingle size (i.e. Level in terms of the original article)")
   public static int SHINGLE_SIZE = 2;
+
+  /**
+   * Checks the PAA size. At 0 every SAX word is empty and the printers wrote output from them; at
+   * -1 the PAA step threw NegativeArraySizeException.
+   *
+   * @param paaSize the PAA size.
+   * @throws IllegalArgumentException if the PAA size is below 1.
+   */
+  static void checkPaaSize(int paaSize) {
+    if (paaSize < 1) {
+      throw new IllegalArgumentException("PAA size must be > 0, got " + paaSize);
+    }
+  }
 
 }
