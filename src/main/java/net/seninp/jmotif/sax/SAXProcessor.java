@@ -410,9 +410,9 @@ public final class SAXProcessor {
 
       double[] subseries = Arrays.copyOfRange(ts, i, i + winSize);
 
-      if (tsProcessor.stDev(subseries) >= normThreshold) {
-        subseries = tsProcessor.znorm(subseries, normThreshold);
-      }
+      // below the threshold (or with a NaN SD) znorm returns zeros, as the SAX word encodes;
+      // never measure the raw window
+      subseries = tsProcessor.znorm(subseries, normThreshold);
 
       double[] paa = tsProcessor.paa(subseries, paaSize);
 
@@ -465,9 +465,9 @@ public final class SAXProcessor {
       double[] subseries = Arrays.copyOfRange(ts, i, i + winSize);
       double subsequenceDistance = 0.;
 
-      if (tsProcessor.stDev(subseries) >= normThreshold) {
-        subseries = tsProcessor.znorm(subseries, normThreshold);
-      }
+      // below the threshold (or with a NaN SD) znorm returns zeros, as the SAX word encodes;
+      // never measure the raw window
+      subseries = tsProcessor.znorm(subseries, normThreshold);
 
       double[] paa = tsProcessor.paa(subseries, paaSize);
       int[] leterIndexes = tsProcessor.ts2Index(paa, cuts);

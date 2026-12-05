@@ -59,6 +59,25 @@ history kept in the README.
 - **`ParallelSAXImplementation.process` with 0 threads (SAX-27):** it divided by the thread
   count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
   sequential implementation, as -1 and 1 already did.
+- **Approximation distance on flat windows:** `SAXProcessor.approximationDistancePAA` and
+  `approximationDistanceAlphabet` z-normalized a window only when its SD reached the
+  threshold and otherwise measured the raw window. That matched `znorm` until 1.1.0, when
+  `znorm` began returning zeros below the threshold (commit 246a842, 2016-08-29); since then
+  the distance on a flat or near-flat window measured values the SAX word does not encode,
+  and a window holding NaN or an infinite value made the whole result NaN. 2.0.2 aligned
+  only the threshold comparison (`>` to `>=`). Both methods now always call `znorm`, so a
+  window below the threshold, or with a NaN SD, counts as zeros, as it does in the SAX words.
+  **Results change** wherever a window's SD is below the threshold, almost always downward.
+  On `ecg0606_1.csv` at threshold 0.01, 247 of 2,290 windows are below it at w = 10, 14 at
+  w = 20 and none from w = 30; over the GrammarViz sampler grid (w 10 to 200, PAA 2 to 10,
+  alphabet 2 to 10) 162 of 1,620 alphabet distances change, by up to 0.53 (87%), and 17 of
+  180 PAA distances, by up to 4.6e-4 (0.14%). At threshold 0.05, 567 alphabet and 62 PAA
+  distances change. In 50 seeded 1,000-point random walks with a constant stretch of 150
+  points and a stretch of 100 points with 1e-6 noise, every alphabet distance with w <= 150
+  changes, by up to 9.4; the PAA distance changes by at most 1.8e-5 relative, since a
+  constant raw window already gave 0. In jmotif-gi `RulePruner.sample` only `approxDist`
+  changes; grammar size, pruning and coverage do not, and no GI or GrammarViz caller ranks
+  parameters by `approxDist`.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
