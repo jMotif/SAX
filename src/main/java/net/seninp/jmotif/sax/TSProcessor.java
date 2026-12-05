@@ -280,29 +280,80 @@ public class TSProcessor {
   }
 
   /**
-   * Checks a z-normalization threshold: it must be greater than 0. {@code +Infinity} is allowed
-   * and z-normalizes every series to zeros.
+   * Checks a z-normalization threshold: it must be finite and greater than 0. Every rejected
+   * value (0, a negative value, NaN, an infinity) gets the same message.
    *
    * @param normalizationThreshold the threshold to check.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite.
    */
   public static void checkNormalizationThreshold(double normalizationThreshold) {
     // !(t > 0) rather than t <= 0, so that NaN is rejected too
-    if (!(normalizationThreshold > 0D)) {
+    if (!(normalizationThreshold > 0D) || Double.isInfinite(normalizationThreshold)) {
       throw new IllegalArgumentException(
-          "normalization threshold must be > 0, got " + normalizationThreshold);
+          "normalization threshold must be finite and > 0, got " + normalizationThreshold);
     }
+  }
+
+  /**
+   * Replaces NaN values by linear interpolation. The SAX conversions, discord searches and motif
+   * searches call it on their input series before any other work.
+   * <ul>
+   * <li>A run of NaN between the valid values at {@code i0} and {@code i1} gets, at each
+   * {@code k} in the run, {@code x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)}, evaluated in
+   * that order in double precision. jmotif-R and saxpy use the same expression, so the three
+   * libraries agree bit for bit.</li>
+   * <li>NaN before the first valid value take that value; NaN after the last valid value take
+   * that value.</li>
+   * </ul>
+   * Infinite values are not NaN: they are kept, and used as neighbours.
+   *
+   * @param series the series; it is not modified.
+   * @return a new array with every NaN replaced; a copy of the series if it has none, an empty
+   * array for an empty series.
+   * @throws IllegalArgumentException if every value of a non-empty series is NaN.
+   */
+  public static double[] interpolateNaN(double[] series) {
+    double[] res = series.clone();
+    int n = res.length;
+    int first = 0;
+    while (first < n && Double.isNaN(res[first])) {
+      first++;
+    }
+    if (first == n) {
+      if (n > 0) {
+        throw new IllegalArgumentException(
+            "unable to impute NaN: all " + n + " values of the series are NaN");
+      }
+      return res;
+    }
+    for (int k = 0; k < first; k++) {
+      res[k] = res[first];
+    }
+    int i0 = first; // the last valid value seen
+    for (int i1 = first + 1; i1 < n; i1++) {
+      if (!Double.isNaN(res[i1])) {
+        double x0 = res[i0];
+        double x1 = res[i1];
+        for (int k = i0 + 1; k < i1; k++) {
+          res[k] = x0 + (x1 - x0) * (double) (k - i0) / (double) (i1 - i0);
+        }
+        i0 = i1;
+      }
+    }
+    for (int k = i0 + 1; k < n; k++) {
+      res[k] = res[i0];
+    }
+    return res;
   }
 
   /**
    * Z-Normalize routine.
    * 
    * @param series the input timeseries.
-   * @param normalizationThreshold the z-normalization threshold, greater than 0
-   * ({@code +Infinity} allowed): a series whose standard deviation is below it, or is NaN,
-   * z-normalizes to zeros.
+   * @param normalizationThreshold the z-normalization threshold, finite and greater than 0: a
+   * series whose standard deviation is below it, or is NaN, z-normalizes to zeros.
    * @return Z-normalized time-series.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite.
    */
   public double[] znorm(double[] series, double normalizationThreshold) {
     checkNormalizationThreshold(normalizationThreshold);

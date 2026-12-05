@@ -41,6 +41,8 @@ public final class SAXCLIConverter {
 
     SAXCLIParameters params = new SAXCLIParameters();
     JCommander jct = new JCommander(params);
+    // no @file expansion: an argument that starts with @ is taken literally
+    jct.setExpandAtSign(false);
 
     try {
 

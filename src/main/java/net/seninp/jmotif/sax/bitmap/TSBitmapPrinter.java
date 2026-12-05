@@ -48,6 +48,8 @@ public class TSBitmapPrinter {
 
     BitmapParameters params = new BitmapParameters();
     JCommander jct = new JCommander(params);
+    // no @file expansion: an argument that starts with @ is taken literally
+    jct.setExpandAtSign(false);
 
     try {
       convert(jct, params, args);

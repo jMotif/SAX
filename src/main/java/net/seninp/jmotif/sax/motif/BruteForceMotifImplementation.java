@@ -25,15 +25,18 @@ public class BruteForceMotifImplementation {
    * @param series the input time series.
    * @param motifSize the motif size.
    * @param range the similarity range cut off.
-   * @param znormThreshold z-normalization threshold, greater than 0.
+   * @param znormThreshold z-normalization threshold, finite and greater than 0.
    * @return motif's positions.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
+   * every value of the series is NaN (NaN values are imputed first, by
+   * {@link TSProcessor#interpolateNaN(double[])}).
    */
   public static MotifRecord series2BruteForceMotifs(double[] series, int motifSize, double range,
       double znormThreshold) throws Exception {
 
     TSProcessor.checkNormalizationThreshold(znormThreshold);
+    series = TSProcessor.interpolateNaN(series);
     int bestMotifCount = -1;
     int bestMotifLiocation = -1;
     ArrayList<Integer> bestMotifOccurrences = new ArrayList<Integer>();

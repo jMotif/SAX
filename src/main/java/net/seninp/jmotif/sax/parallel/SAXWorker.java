@@ -76,8 +76,8 @@ public class SAXWorker implements Callable<HashMap<Integer, char[]>> {
    * @param paaSize SAX paa size.
    * @param alphabetSize SAX alphabet size.
    * @param nrs The numerosity reduction strategy.
-   * @param normalizationThreshold The z-normalization threshold, greater than 0.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @param normalizationThreshold The z-normalization threshold, finite and greater than 0.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite.
    */
   public SAXWorker(long id, double[] data, int intervalStart, int intervalEnd, int windowSize,
       int paaSize, int alphabetSize, NumerosityReductionStrategy nrs,
