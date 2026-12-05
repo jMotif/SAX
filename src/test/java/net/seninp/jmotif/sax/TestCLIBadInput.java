@@ -26,13 +26,15 @@ public class TestCLIBadInput {
   private static final String SERIES = "src/resources/test-data/ecg0606_1.csv";
   private static final String UCR = "src/resources/dataset/CBF/CBF_TRAIN";
 
-  /** Exit code (null if killed after the timeout) and stderr of one run. */
+  /** Exit code (null if killed after the timeout), stdout and stderr of one run. */
   private static final class Run {
     final Integer exitCode;
+    final String stdout;
     final String stderr;
 
-    Run(Integer exitCode, String stderr) {
+    Run(Integer exitCode, String stdout, String stderr) {
       this.exitCode = exitCode;
+      this.stdout = stdout;
       this.stderr = stderr;
     }
   }
@@ -44,9 +46,13 @@ public class TestCLIBadInput {
     cmd.addAll(Arrays.asList("-Xmx256m", "-cp", System.getProperty("java.class.path"),
         mainClass.getName()));
     cmd.addAll(Arrays.asList(args));
+    File out = dir.resolve("stdout").toFile();
     File err = dir.resolve("stderr").toFile();
-    Process p = new ProcessBuilder(cmd).redirectOutput(dir.resolve("stdout").toFile())
-        .redirectError(err).start();
+    ProcessBuilder pb = new ProcessBuilder(cmd).redirectOutput(out).redirectError(err);
+    // the JVM prints "Picked up ..." on stderr when either is set, and stderr must start with Error:
+    pb.environment().remove("JAVA_TOOL_OPTIONS");
+    pb.environment().remove("JDK_JAVA_OPTIONS");
+    Process p = pb.start();
     Integer code = null;
     if (p.waitFor(60, TimeUnit.SECONDS)) {
       code = p.exitValue();
@@ -54,7 +60,8 @@ public class TestCLIBadInput {
     else {
       p.destroyForcibly().waitFor();
     }
-    return new Run(code, Files.readString(err.toPath(), StandardCharsets.UTF_8));
+    return new Run(code, Files.readString(out.toPath(), StandardCharsets.UTF_8),
+        Files.readString(err.toPath(), StandardCharsets.UTF_8));
   }
 
   private static void assertUsageError(String what, Run run, String message) {
@@ -102,6 +109,73 @@ public class TestCLIBadInput {
     run = run(dir, UCRdataBitmapPrinter.class, "-d", bad.toString(), "-o",
         dir.resolve("out2.txt").toString());
     assertUsageError("UCRdataBitmapPrinter, non-numeric data", run, "");
+  }
+
+  @Test
+  public void testUnknownOptionIsAnErrorLine() throws Exception {
+    // each run would succeed without the bad argument; before, the tools ignored it and exited 0
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    String[][] bad = { { "--bogus", "5" }, { "stray" }, { "--threshold=0.5" } };
+    String[] message = { "unknown option: --bogus", "unexpected argument: stray",
+        "unknown option: --threshold=0.5" };
+    for (Class<?> main : mains) {
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      for (int i = 0; i < bad.length; i++) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        File chart = dir.resolve("chart.png").toFile();
+        List<String> args = new ArrayList<String>(Arrays.asList("-d", data, "-o", out.getPath()));
+        if (SAXCLIConverter.class != main) {
+          args.addAll(Arrays.asList("-b", chart.getPath()));
+        }
+        args.addAll(Arrays.asList(bad[i]));
+        Run run = run(dir, main, args.toArray(new String[args.size()]));
+        String what = main.getSimpleName() + " " + String.join(" ", bad[i]);
+        assertUsageError(what, run, message[i]);
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertTrue(what + ": first stderr line", run.stderr.startsWith("Error: " + message[i]));
+        assertFalse(what + " wrote output", out.exists());
+        assertFalse(what + " wrote a bitmap", chart.exists());
+      }
+    }
+  }
+
+  @Test
+  public void testHelpPrintsTheUsage() throws Exception {
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      for (String help : new String[] { "--help", "-h" }) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        Run run = run(dir, main, help);
+        String what = main.getSimpleName() + " " + help;
+        assertEquals(what + " exit code, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
+        assertTrue(what + " stdout:\n" + run.stdout,
+            run.stdout.startsWith("Usage: <main class> [options]"));
+        assertTrue(what + " lists --help:\n" + run.stdout, run.stdout.contains("--help, -h"));
+        assertEquals(what + " stderr", "", run.stderr);
+      }
+    }
+  }
+
+  @Test
+  public void testPaaSizeBelowOneIsAnErrorLine() throws Exception {
+    // before, -p 0 wrote output from empty words (TSBitmapPrinter exit 0; UCRdataBitmapPrinter
+    // failed in the heat map after writing it) and -p -1 threw NegativeArraySizeException
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      for (String p : new String[] { "0", "-1" }) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        File chart = dir.resolve("chart.png").toFile();
+        Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.getPath(), "-p", p);
+        String what = main.getSimpleName() + " -p " + p;
+        assertUsageError(what, run, "PAA size must be > 0, got " + p);
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertFalse(what + " wrote output", out.exists());
+        assertFalse(what + " wrote a bitmap", chart.exists());
+      }
+    }
   }
 
   @Test

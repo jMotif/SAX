@@ -114,8 +114,24 @@ history kept in the README.
   trace, exit 1. Two other `UCRdataBitmapPrinter` inputs that ended in a stack trace
   (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
   data with a non-numeric value (`NumberFormatException`, `Error: For input string:
-  "abc"`). Other bad input (a window longer than the series, an unknown alphabet size, an
-  option value that does not parse) still ends in a stack trace.
+  "abc"`). Other bad input (a window longer than the series, an unknown alphabet size) still
+  ends in a stack trace; for an option value that does not parse, see the next entry.
+- **Unknown options, `--help` and `-p 0` in the command-line tools:** since the tools were
+  added, `SAXCLIConverter`, `TSBitmapPrinter` and `UCRdataBitmapPrinter` put every argument
+  they did not recognise into an unused list. `--bogus 5`, a stray word, or `--threshold=0.5`
+  (JCommander reads only `--threshold 0.5`) was ignored: with `-d` the tool ran on its
+  defaults and exited 0, and without `-d` it ended in a `NullPointerException`. `--help` and
+  `-h` ended in the same `NullPointerException`: `SAXCLIConverter` had no such option, and the
+  bitmap printers declared it but never read it. `TSBitmapPrinter -p 0` wrote its output from
+  empty SAX words and exited 0; `UCRdataBitmapPrinter -p 0` wrote its output file and then
+  failed in the heat map; `-p -1` threw `NegativeArraySizeException` in both. Now an unknown
+  option or a stray argument prints `Error: unknown option: --bogus` (or
+  `Error: unexpected argument: stray`) and the usage on stderr and exits -10 (246 on Linux);
+  `-p` below 1 does the same with `Error: PAA size must be > 0, got 0`, before reading the
+  data; both write nothing. An option value that does not parse, such as `-w abc`, also gives
+  the `Error:` line now instead of a stack trace. `--help` and `-h` print the usage on stdout
+  and exit 0, as running a tool with no arguments does. Valid command lines give the same
+  output as before.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

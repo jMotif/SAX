@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import com.beust.jcommander.JCommander;
+import com.beust.jcommander.ParameterException;
 import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.jmotif.sax.datastructure.SAXRecords;
 import net.seninp.jmotif.sax.parallel.ParallelSAXImplementation;
@@ -49,6 +50,10 @@ public final class SAXCLIConverter {
       else {
         
         jct.parse(args);
+        if (params.help) {
+          jct.usage();
+          return;
+        }
 
         // reject a bad threshold before reading the data
         TSProcessor.checkNormalizationThreshold(SAXCLIParameters.SAX_NORM_THRESHOLD);
@@ -120,8 +125,8 @@ public final class SAXCLIConverter {
 
       }
     }
-    catch (IllegalArgumentException e) {
-      // bad input: one error line and the usage on stderr, no stack trace
+    catch (IllegalArgumentException | ParameterException e) {
+      // bad input or an unknown option: one error line and the usage on stderr, no stack trace
       StringBuilder usage = new StringBuilder();
       jct.getUsageFormatter().usage(usage);
       System.err.println("Error: " + e.getMessage());
