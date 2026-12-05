@@ -404,6 +404,12 @@ public final class SAXProcessor {
   /**
    * Computes the distance between approximated values and the real TS.
    * 
+   * <p>
+   * Each window is z-normalized with {@link TSProcessor#znorm}. A window whose standard deviation
+   * is below {@code normThreshold}, or is NaN, becomes zeros, as its SAX word encodes it. Its PAA
+   * is then zeros as well, so it adds 0 to the sum, and it still counts in the average over all
+   * windows.
+   * 
    * @param ts the timeseries.
    * @param winSize SAX window size.
    * @param paaSize SAX PAA size.
@@ -457,6 +463,14 @@ public final class SAXProcessor {
 
   /**
    * Computes the distance between approximated values and the real TS.
+   * 
+   * <p>
+   * Each window is z-normalized with {@link TSProcessor#znorm}. A window whose standard deviation
+   * is below {@code normThreshold}, or is NaN, becomes zeros, as its SAX word encodes it, and it
+   * still counts in the average over all windows. Its PAA values are 0, and each is measured
+   * against the central line of the letter that holds 0. For an odd alphabet size that line is 0
+   * (within 3e-16 for sizes 5, 11 and 13), so such a window adds about 0; for an even size it adds
+   * the line's value (0.674 for size 2, 0.319 for size 4).
    * 
    * @param ts the timeseries.
    * @param winSize SAX window size.
