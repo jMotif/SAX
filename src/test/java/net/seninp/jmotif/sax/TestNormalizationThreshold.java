@@ -22,9 +22,10 @@ import net.seninp.jmotif.sax.parallel.SAXWorker;
 import net.seninp.jmotif.sax.registry.LargeWindowAlgorithm;
 
 /**
- * Every public method that takes a z-normalization threshold rejects 0, a negative value and NaN
- * with IllegalArgumentException, and accepts 0.01 and +Infinity. Before the check, a threshold of
- * 0 or below let a flat window (SD 0) through to a division by zero, giving NaN.
+ * Every public method that takes a z-normalization threshold rejects 0, a negative value, NaN and
+ * +Infinity with IllegalArgumentException, and accepts 0.01. Before the check, a threshold of 0 or
+ * below let a flat window (SD 0) through to a division by zero, giving NaN; +Infinity was accepted
+ * and z-normalized every window to zeros, until the maintainer's ruling of 2026-12-05.
  *
  * <p>znorm checks the threshold too, so an entry point that lost its own check would still throw
  * once a window reached znorm. The rejection tests therefore use inputs on which no window reaches
@@ -191,10 +192,11 @@ public class TestNormalizationThreshold {
     return r;
   }
 
-  private static final double[] BAD = { 0D, -0.01, Double.NaN };
+  private static final double[] BAD = { 0D, -0.01, Double.NaN, Double.POSITIVE_INFINITY,
+      Double.NEGATIVE_INFINITY };
 
   @Test
-  public void testRejectsZeroNegativeAndNaN() throws Exception {
+  public void testRejectsZeroNegativeNaNAndInfinity() throws Exception {
     // collect every call that does not reject a bad threshold, not only the first
     StringBuilder wrong = new StringBuilder();
     for (Rejection r : rejections()) {
@@ -263,24 +265,21 @@ public class TestNormalizationThreshold {
   }
 
   @Test
-  public void testAcceptsSmallPositiveAndInfinity() throws Exception {
-    double[] good = { 0.01, Double.POSITIVE_INFINITY };
+  public void testAcceptsSmallPositive() throws Exception {
     for (Map.Entry<String, ThresholdCall> e : entryPoints().entrySet()) {
-      for (double t : good) {
-        e.getValue().run(t);
-      }
+      e.getValue().run(0.01);
     }
   }
 
   @Test
-  public void testInfinityGivesZerosAndMiddleLetters() throws Exception {
+  public void testAcceptsTheLargestFiniteValue() throws Exception {
+    // the largest finite threshold still z-normalizes every window to zeros (middle letters)
     double[] window = Arrays.copyOfRange(series(), 0, W);
-    for (double z : new TSProcessor().znorm(window, Double.POSITIVE_INFINITY)) {
+    for (double z : new TSProcessor().znorm(window, Double.MAX_VALUE)) {
       assertEquals(0D, z, 0D);
     }
     double[] cuts = new NormalAlphabet().getCuts(4);
-    String word = String.valueOf(
-        new SAXProcessor().ts2string(window, 4, cuts, Double.POSITIVE_INFINITY));
+    String word = String.valueOf(new SAXProcessor().ts2string(window, 4, cuts, Double.MAX_VALUE));
     assertTrue(word, word.equals("cccc"));
   }
 }

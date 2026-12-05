@@ -12,6 +12,14 @@ import net.seninp.util.SortedArrayList;
  */
 public class DiscordRecords implements Iterable<DiscordRecord> {
 
+  /**
+   * The smallest nearest-neighbour distance a reported discord may have. A best discord whose
+   * distance is below it (strictly) means that the pattern repeats and the distance is round-off:
+   * brute force and HOT-SAX report no discord then, and when several were asked for they stop and
+   * return the ones found so far. jmotif-R and saxpy use the same value.
+   */
+  public static final double DISCORD_TOLERANCE = 1e-9;
+
   /** Storage container. */
   private final SortedArrayList<DiscordRecord> discords;
 

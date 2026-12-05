@@ -67,7 +67,7 @@ Usage: <main class> [options]
       number of threads to use
       Default: 1
     --threshold
-      SAX normalization threshold, > 0
+      SAX normalization threshold, finite and > 0
       Default: 0.01
     --window_size, -w
       SAX sliding window size
@@ -77,7 +77,7 @@ Usage: <main class> [options]
       Default: 4
 ```
 
-Options marked `*` are required. A missing `-d` or `-o`, a threshold of 0, a negative value or NaN, a PAA size below 1, an alphabet size outside 2 to 20, or a window longer than the series prints one `Error:` line and the usage on stderr, and the tool exits with a non-zero code.
+Options marked `*` are required. A missing `-d` or `-o`, a threshold of 0, a negative value, NaN or infinity, a PAA size below 1, an alphabet size outside 2 to 20, or a window longer than the series prints one `Error:` line and the usage on stderr, and the tool exits with a non-zero code. An argument that starts with `@` is taken literally, not read as a file of arguments.
 
 The output file lists each window's start index and its SAX word:
 
@@ -132,7 +132,9 @@ for (Integer idx : res.getAllIndices()) {
 
 The output matches the command-line example above (`0, aabc`, `8, aacc`, `14, abcc`, ...). `getAllIndices()` returns the indexes sorted; `getIndexes()` returns them unordered.
 
-The z-normalization threshold must be greater than 0: a window whose standard deviation is below it z-normalizes to zeros (the middle letters). Every method that takes a threshold throws `IllegalArgumentException` for 0, a negative value or NaN. `Double.POSITIVE_INFINITY` is allowed and turns every window into zeros.
+The z-normalization threshold must be finite and greater than 0: a window whose standard deviation is below it z-normalizes to zeros (the middle letters). Every method that takes a threshold throws `IllegalArgumentException` for 0, a negative value, NaN or infinity.
+
+Every method that takes a time series first replaces its NaN values by linear interpolation (`TSProcessor.interpolateNaN`): a run of NaN gets a straight line between its neighbours, and NaN at either end take the nearest valid value. A series of NaN only throws `IllegalArgumentException`. Brute-force and HOT-SAX discord search report no discord whose nearest-neighbour distance is below `DiscordRecords.DISCORD_TOLERANCE` (1e-9): such a distance means the pattern repeats.
 
 ### Multi-threaded discretization via a sliding window
 

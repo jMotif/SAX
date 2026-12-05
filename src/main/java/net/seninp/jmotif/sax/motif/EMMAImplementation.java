@@ -38,15 +38,18 @@ public class EMMAImplementation {
    * @param range the similarity range cut off.
    * @param paaSize the PAA size.
    * @param alphabetSize the alphabet size.
-   * @param znormThreshold z-normalization threshold, greater than 0.
+   * @param znormThreshold z-normalization threshold, finite and greater than 0.
    * @return motif's positions.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
+   * every value of the series is NaN (NaN values are imputed first, by
+   * {@link TSProcessor#interpolateNaN(double[])}).
    */
   public static MotifRecord series2EMMAMotifs(double[] series, int motifSize, double range,
       int paaSize, int alphabetSize, double znormThreshold) throws Exception {
 
     TSProcessor.checkNormalizationThreshold(znormThreshold);
+    series = TSProcessor.interpolateNaN(series);
     MotifRecord res = new MotifRecord(-1, new ArrayList<Integer>());
 
     HashMap<String, ArrayList<Integer>> buckets = new HashMap<String, ArrayList<Integer>>(

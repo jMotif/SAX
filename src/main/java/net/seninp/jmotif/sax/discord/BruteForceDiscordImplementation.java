@@ -29,11 +29,14 @@ public class BruteForceDiscordImplementation {
    * @param windowSize the sliding window size.
    * @param discordCollectionSize the number of discords we look for.
    * @param marker the marker window algorithm implementation.
-   * @param nThreshold the z-normalization threshold, greater than 0.
+   * @param nThreshold the z-normalization threshold, finite and greater than 0.
    * @return discords; fewer than asked for, or none, when the remaining windows have no
-   * non-overlapping neighbour.
+   * non-overlapping neighbour, or when the best remaining one has an NN distance below
+   * {@link DiscordRecords#DISCORD_TOLERANCE}. NaN values in the series are replaced first, by
+   * {@link TSProcessor#interpolateNaN(double[])}.
    * @throws SAXException if the window is longer than the series (as HOT-SAX).
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
+   * every value of the series is NaN.
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,
@@ -41,6 +44,7 @@ public class BruteForceDiscordImplementation {
       throws Exception {
 
     TSProcessor.checkNormalizationThreshold(nThreshold);
+    series = TSProcessor.interpolateNaN(series);
 
     if (windowSize > series.length) {
       throw new SAXException("Unable to search for discords, window size " + windowSize
@@ -74,9 +78,16 @@ public class BruteForceDiscordImplementation {
       long end = System.currentTimeMillis();
 
       // if the discord is null we getting out of the search
-      if (bestDiscord.getNNDistance() == 0.0D || bestDiscord.getPosition() == -1) {
+      if (bestDiscord.getPosition() == -1) {
         LOGGER.debug("breaking the outer search loop, discords found: {} last seen discord: {}"
             + discords.getSize(), bestDiscord);
+        break;
+      }
+      // a repeating pattern: the distance is round-off, not a discord
+      if (bestDiscord.getNNDistance() < DiscordRecords.DISCORD_TOLERANCE) {
+        LOGGER.info("stopping the discord search: the best remaining candidate, at {}, has the NN"
+            + " distance {}, below the tolerance {}; {} discords found", bestDiscord.getPosition(),
+            bestDiscord.getNNDistance(), DiscordRecords.DISCORD_TOLERANCE, discords.getSize());
         break;
       }
 

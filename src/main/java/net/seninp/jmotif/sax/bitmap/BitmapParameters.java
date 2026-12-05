@@ -27,7 +27,7 @@ public class BitmapParameters {
 
   // dataset
   //
-  @Parameter(names = { "--data_in", "-d" }, description = "The input file name")
+  @Parameter(names = { "--data_in", "-d" }, description = "The input file name", required = true)
   public static String IN_FILE;
 
   // output
@@ -52,7 +52,7 @@ public class BitmapParameters {
   @Parameter(names = "--strategy", description = "Numerosity reduction strategy")
   public static NumerosityReductionStrategy SAX_NR_STRATEGY = NumerosityReductionStrategy.NONE;
 
-  @Parameter(names = "--threshold", description = "Normalization threshold, > 0")
+  @Parameter(names = "--threshold", description = "Normalization threshold, finite and > 0")
   public static double SAX_NORM_THRESHOLD = 0.01;
 
   // shingling parameter

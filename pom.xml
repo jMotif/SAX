@@ -224,12 +224,9 @@
             <artifactId>maven-javadoc-plugin</artifactId>
             <version>${maven-javadoc-plugin.version}</version>
             <configuration>
-              <!-- JDK 9+ javadoc (doclint) rejects legacy HTML4 (e.g. the
-                   <tt> tags and out-of-sequence headings in the vendored
-                   HeatChart.java). Maven Central only requires the javadoc
-                   jar to exist, not to be lint-clean, so disable doclint and
-                   don't fail the build on doc warnings. -->
-              <doclint>none</doclint>
+              <!-- doclint runs with the javadoc tool's defaults. Maven Central
+                   only requires the javadoc jar to exist, so a doc error
+                   still does not fail the release build. -->
               <failOnError>false</failOnError>
             </configuration>
             <executions>

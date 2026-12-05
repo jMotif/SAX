@@ -102,8 +102,10 @@ public class TestApproxDistance {
   }
 
   /**
-   * A window holding NaN or an infinite value has a NaN SD, which counts as below the threshold:
-   * znorm returns zeros and the window adds 0. Before the fix the raw window made the result NaN.
+   * A window holding an infinite value has a NaN SD, which counts as below the threshold: znorm
+   * returns zeros and the window adds 0. Before the fix the raw window made the result NaN. A NaN
+   * is now imputed first, which here gives {0, 1, 1, 1, 0}: the two windows {1, 1} are flat, and
+   * the result is the same.
    */
   @Test
   public void testNonFiniteWindowUsesZnormZeros() throws Exception {

@@ -117,8 +117,9 @@ public class TestDiscordEdgeCases {
   }
 
   /**
-   * A NaN and a +Infinity in the series: windows holding them have a NaN SD, z-normalize to zeros,
-   * and both searches must agree with no Double.MAX_VALUE distance.
+   * A NaN and a +Infinity in the series. The NaN is replaced by linear interpolation before
+   * the search (TSProcessor.interpolateNaN); the windows holding +Infinity have a NaN SD and
+   * z-normalize to zeros. Both searches must agree with no Double.MAX_VALUE distance.
    */
   @Test
   public void testNaNAndInfinityInSeries() throws Exception {
@@ -135,7 +136,8 @@ public class TestDiscordEdgeCases {
       assertTrue("brute force reported " + d.getNNDistance() + " at " + d.getPosition(),
           d.getNNDistance() < Double.MAX_VALUE);
     }
-    // the windows holding NaN or +Infinity are zeros, at distance sqrt(w) from window 145
+    // the windows holding +Infinity are zeros, at distance sqrt(w) from window 145 (before the
+    // NaN was imputed, the windows holding it were zeros too, with the same result)
     assertEquals(145, bf.get(0).getPosition());
     assertEquals(Math.sqrt(w), bf.get(0).getNNDistance(), 1e-9);
     assertSameDiscords("NaN at 100, +Infinity at 200", hs, bf);

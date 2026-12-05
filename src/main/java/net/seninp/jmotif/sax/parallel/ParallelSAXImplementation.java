@@ -62,16 +62,19 @@ public class ParallelSAXImplementation {
    * @param paaSize the SAX PAA size.
    * @param alphabetSize the SAX alphabet size.
    * @param numRedStrategy the SAX numerosity reduction strategy.
-   * @param normalizationThreshold the z-normalization threshold, greater than 0.
+   * @param normalizationThreshold the z-normalization threshold, finite and greater than 0.
    * @return a SAX representation of the input time series.
    * @throws SAXException if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
+   * every value of the series is NaN (NaN values are imputed first, by
+   * {@link TSProcessor#interpolateNaN(double[])}).
    */
   public SAXRecords process(double[] timeseries, int threadsNum, int slidingWindowSize, int paaSize,
       int alphabetSize, NumerosityReductionStrategy numRedStrategy, double normalizationThreshold)
       throws SAXException {
 
     TSProcessor.checkNormalizationThreshold(normalizationThreshold);
+    timeseries = TSProcessor.interpolateNaN(timeseries);
     LOGGER.debug("Starting the parallel SAX");
 
     NormalAlphabet na = new NormalAlphabet();

@@ -315,4 +315,66 @@ public class TestCLIBadInput {
     assertEquals("exit code, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
     assertTrue(Files.readAllLines(out).get(0).startsWith("0, "));
   }
+
+  @Test
+  public void testInfiniteThresholdIsAnErrorLine() throws Exception {
+    // before, +Infinity was accepted and z-normalized every window to zeros (all middle letters)
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      for (String t : new String[] { "Infinity", "-Infinity" }) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+        List<String> args = new ArrayList<String>(
+            Arrays.asList("-d", data, "-o", out.getPath(), "--threshold", t));
+        if (SAXCLIConverter.class != main) {
+          args.addAll(Arrays.asList("-b", dir.resolve("chart.png").toString()));
+        }
+        Run run = run(dir, main, args.toArray(new String[args.size()]));
+        String what = main.getSimpleName() + " --threshold " + t;
+        // the message of a threshold <= 0
+        assertUsageError(what, run, "normalization threshold must be > 0, got " + t);
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertFalse(what + " wrote output", out.exists());
+      }
+    }
+  }
+
+  @Test
+  public void testBitmapPrintersNeedData() throws Exception {
+    // before, a missing --data_in ended in a NullPointerException stack trace
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      Run run = run(dir, main, "-o", out.getPath(), "-b", dir.resolve("chart.png").toString());
+      String what = main.getSimpleName() + " without -d";
+      assertUsageError(what, run, "The following option is required: [--data_in | -d]");
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertFalse(what + " wrote output", out.exists());
+    }
+  }
+
+  @Test
+  public void testAtSignArgumentIsLiteral() throws Exception {
+    // before, JCommander replaced @file by the arguments in that file, and the run converted
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      Path argsFile = dir.resolve("args.txt");
+      List<String> args = new ArrayList<String>(Arrays.asList("-d", data, "-o", out.getPath()));
+      if (SAXCLIConverter.class != main) {
+        args.addAll(Arrays.asList("-b", dir.resolve("chart.png").toString()));
+      }
+      Files.write(argsFile, args, StandardCharsets.UTF_8);
+      String at = "@" + argsFile;
+      Run run = run(dir, main, at);
+      String what = main.getSimpleName() + " " + at;
+      assertUsageError(what, run, "unexpected argument: " + at);
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertFalse(what + " wrote output", out.exists());
+    }
+  }
 }
