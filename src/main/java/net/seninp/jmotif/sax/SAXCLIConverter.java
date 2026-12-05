@@ -38,10 +38,10 @@ public final class SAXCLIConverter {
    */
   public static void main(String[] args) {
 
-    try {
+    SAXCLIParameters params = new SAXCLIParameters();
+    JCommander jct = new JCommander(params);
 
-      SAXCLIParameters params = new SAXCLIParameters();
-      JCommander jct = new JCommander(params);
+    try {
 
       if (0 == args.length) {
         jct.usage();
@@ -49,7 +49,10 @@ public final class SAXCLIConverter {
       else {
         
         jct.parse(args);
-        
+
+        // reject a bad threshold before reading the data
+        TSProcessor.checkNormalizationThreshold(SAXCLIParameters.SAX_NORM_THRESHOLD);
+
         // get params printed
         //
         StringBuffer sb = new StringBuffer(1024);
@@ -116,6 +119,14 @@ public final class SAXCLIConverter {
         }
 
       }
+    }
+    catch (IllegalArgumentException e) {
+      // bad input: one error line and the usage on stderr, no stack trace
+      StringBuilder usage = new StringBuilder();
+      jct.getUsageFormatter().usage(usage);
+      System.err.println("Error: " + e.getMessage());
+      System.err.print(usage);
+      System.exit(-10);
     }
     catch (IOException | SAXException e) {
       System.err.println("error occured while parsing parameters " + Arrays.toString(args) + CR

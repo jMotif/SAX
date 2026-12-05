@@ -29,15 +29,18 @@ public class BruteForceDiscordImplementation {
    * @param windowSize the sliding window size.
    * @param discordCollectionSize the number of discords we look for.
    * @param marker the marker window algorithm implementation.
-   * @param nThreshold the z-Normalization threshold value.
+   * @param nThreshold the z-normalization threshold, greater than 0.
    * @return discords; fewer than asked for, or none, when the remaining windows have no
    * non-overlapping neighbour.
    * @throws SAXException if the window is longer than the series (as HOT-SAX).
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,
       int discordCollectionSize, SlidingWindowMarkerAlgorithm marker, double nThreshold)
       throws Exception {
+
+    TSProcessor.checkNormalizationThreshold(nThreshold);
 
     if (windowSize > series.length) {
       throw new SAXException("Unable to search for discords, window size " + windowSize
