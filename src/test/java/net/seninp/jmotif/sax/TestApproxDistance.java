@@ -26,11 +26,13 @@ public class TestApproxDistance {
     double dist, distZnorm;
     try {
 
+      // SD 4.32 and 4.61 are below the threshold 5.0: znorm gives zeros, so the distance is 0.
+      // Was 0.53333333, measured on the raw window.
       dist = sp.approximationDistancePAA(series, 15, 7, 5.0);
-      assertEquals("testing approx distance", 0.53333333, dist, 0.000001);
+      assertEquals("testing approx distance", 0.0, dist, 1e-12);
 
       dist = sp.approximationDistancePAA(series2, 15, 7, 5.0);
-      assertEquals("testing approx distance", 0.53333333, dist, 0.000001);
+      assertEquals("testing approx distance", 0.0, dist, 1e-12);
 
       distZnorm = sp.approximationDistancePAA(series, 15, 7, 0.01);
       distZnorm = sp.approximationDistancePAA(series2, 15, 7, 0.01);
@@ -67,6 +69,53 @@ public class TestApproxDistance {
 
     assertEquals("approx distance alphabet at znorm threshold boundary", 0.03257843389829895,
         sp.approximationDistanceAlphabet(boundarySeries, 2, 2, 3, threshold), 1e-12);
+  }
+
+  // Central line of the outer letters at alphabet size 3 (NormalAlphabet center_case3); the
+  // middle letter's central line is 0. A two-point window z-normalizes to {-1, 1} or {1, -1}, and
+  // its letters a and c lie 1 - C3 from their central lines.
+  private static final double C3 = 0.967421566101701;
+
+  /**
+   * Windows whose SD is below the threshold z-normalize to zeros, so their approximation distance
+   * is 0 (PAA) and 0 (alphabet: zeros map to the middle letter, central line 0). With winSize 2
+   * every other window z-normalizes to {-1, 1}: PAA distance 1, alphabet distance 1 - C3. Before
+   * the fix a flat window was measured raw.
+   */
+  @Test
+  public void testFlatStretchUsesZnormZeros() throws Exception {
+    double t = 0.01;
+    // windows {0,1}, {1,5}, then three flat {5,5}
+    double[] constant = { 0., 1., 5., 5., 5., 5. };
+    // the same with 1e-6 noise: the flat windows have SD 5e-7, below 0.01
+    double[] noisy = { 0., 1., 5., 5.000001, 5., 5.000001 };
+
+    // two of five windows at distance 1
+    assertEquals(2. / 5., sp.approximationDistancePAA(constant, 2, 1, t), 1e-12);
+    // was 0.4 + 3 * 5e-7 / 5 from the raw noise
+    assertEquals(2. / 5., sp.approximationDistancePAA(noisy, 2, 1, t), 1e-12);
+
+    // was (2 * (1 - C3) + 3 * (5 - C3)) / 5 = 2.43257843 from the raw value 5 (letter c)
+    assertEquals(2. * (1. - C3) / 5., sp.approximationDistanceAlphabet(constant, 2, 2, 3, t),
+        1e-12);
+    assertEquals(2. * (1. - C3) / 5., sp.approximationDistanceAlphabet(noisy, 2, 2, 3, t), 1e-12);
+  }
+
+  /**
+   * A window holding NaN or an infinite value has a NaN SD, which counts as below the threshold:
+   * znorm returns zeros and the window adds 0. Before the fix the raw window made the result NaN.
+   */
+  @Test
+  public void testNonFiniteWindowUsesZnormZeros() throws Exception {
+    double t = 0.01;
+    for (double bad : new double[] { Double.NaN, Double.POSITIVE_INFINITY,
+        Double.NEGATIVE_INFINITY }) {
+      // windows {0,1}, {1,bad}, {bad,1}, {1,0}: two of four at distance 1
+      double[] ts = { 0., 1., bad, 1., 0. };
+      assertEquals("PAA, " + bad, 2. / 4., sp.approximationDistancePAA(ts, 2, 1, t), 1e-12);
+      assertEquals("alphabet, " + bad, 2. * (1. - C3) / 4.,
+          sp.approximationDistanceAlphabet(ts, 2, 2, 3, t), 1e-12);
+    }
   }
 
 }
