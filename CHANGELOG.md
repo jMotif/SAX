@@ -91,8 +91,8 @@ history kept in the README.
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the
   threshold now throws `IllegalArgumentException` when it is 0, negative or NaN, before
-  doing any work; the message names the value (`normalization threshold must be > 0,
-  got 0.0`). The methods: `TSProcessor.znorm`; `SAXProcessor.ts2string`,
+  doing any work; the message names the value (`normalization threshold must be finite and
+  > 0, got 0.0`). The methods: `TSProcessor.znorm`; `SAXProcessor.ts2string`,
   `ts2saxByChunking`, `ts2saxViaWindow`, `ts2saxViaWindowGlobalZNorm`,
   `ts2saxViaWindowSkipping`, `approximationDistancePAA`, `approximationDistanceAlphabet`
   and `ts2Shingles`; both `HOTSAXImplementation.series2Discords`;
@@ -213,11 +213,16 @@ history kept in the README.
   only where a reported discord had a distance below 1e-9; on 80 searches of valid input the
   positions, distances and distance-call counts are unchanged.
 - **The threshold must be finite (ruling of 2026-12-05):** `+Infinity` is now rejected as 0 or
-  a negative value is, with the same message (`normalization threshold must be > 0, got
-  Infinity`), by every method listed in "The z-normalization threshold must be > 0" above and
-  by `--threshold` in the three command-line tools (exit -10, 246 on Linux). 2.0.3 accepted it:
-  every window with a finite SD became zeros, the middle letters (`SAXCLIConverter --threshold
-  Infinity` wrote `bbbb` words at alphabet 3). The usage text now says "finite and > 0".
+  a negative value is, by every method listed in "The z-normalization threshold must be > 0"
+  above and by `--threshold` in the three command-line tools (exit -10, 246 on Linux). Every
+  rejected value (0, a negative value, NaN, an infinity) gets one message,
+  `normalization threshold must be finite and > 0, got Infinity`, as in jmotif-R. The
+  earlier text, `normalization threshold must be > 0, got ...`, came with the
+  check in #46 (2ceac3c) after 2.0.3 and was never released: 2.0.3, the latest release,
+  contains no threshold message and runs `--threshold 0` with exit 0. 2.0.3 accepted
+  `+Infinity`: every window with a finite SD became zeros, the middle letters
+  (`SAXCLIConverter --threshold Infinity` wrote `bbbb` words at alphabet 3). The usage text
+  now says "finite and > 0".
 - **Command lines (rulings of 2026-12-05):** `TSBitmapPrinter` and `UCRdataBitmapPrinter` now
   require `--data_in` (`-d`). Without it they print `Error: The following option is required:
   [--data_in | -d]` and the usage, and exit -10 (246 on Linux); in 2.0.3 and on master before
@@ -241,8 +246,9 @@ history kept in the README.
 - **Release javadoc runs doclint:** the `release` profile no longer sets `doclint` to `none`,
   so `mvn -Prelease javadoc:jar` reports doclint errors. It reports none at this version (80
   warnings, all for missing comments); with `HeatChart.java` as it was before the fix under
-  Docs it reports the 5 errors, which `none` hid. `failOnError` stays `false`, so a doc error
-  still does not stop a release build.
+  Docs it reports the 5 errors, which `none` hid. `failOnError` is now `true` (it was
+  `false`), so a doc error fails the release build: `mvn -Prelease -DskipTests javadoc:jar`
+  succeeds at this version and fails with that `HeatChart.java`.
 
 ### Docs
 - **`mvn javadoc:javadoc` passes:** it failed with 5 doclint errors in the vendored

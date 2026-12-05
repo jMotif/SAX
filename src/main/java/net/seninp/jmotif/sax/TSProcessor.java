@@ -280,8 +280,8 @@ public class TSProcessor {
   }
 
   /**
-   * Checks a z-normalization threshold: it must be finite and greater than 0. {@code +Infinity}
-   * gets the same message as 0 or a negative value.
+   * Checks a z-normalization threshold: it must be finite and greater than 0. Every rejected
+   * value (0, a negative value, NaN, an infinity) gets the same message.
    *
    * @param normalizationThreshold the threshold to check.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite.
@@ -290,7 +290,7 @@ public class TSProcessor {
     // !(t > 0) rather than t <= 0, so that NaN is rejected too
     if (!(normalizationThreshold > 0D) || Double.isInfinite(normalizationThreshold)) {
       throw new IllegalArgumentException(
-          "normalization threshold must be > 0, got " + normalizationThreshold);
+          "normalization threshold must be finite and > 0, got " + normalizationThreshold);
     }
   }
 

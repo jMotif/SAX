@@ -206,8 +206,8 @@ public class TestNormalizationThreshold {
           wrong.append("\n  ").append(r.name).append(" accepted ").append(t);
         }
         catch (IllegalArgumentException ex) {
-          assertEquals(r.name + " at " + t, "normalization threshold must be > 0, got " + t,
-              ex.getMessage());
+          assertEquals(r.name + " at " + t,
+              "normalization threshold must be finite and > 0, got " + t, ex.getMessage());
         }
         catch (Exception ex) { // NOPMD - any other exception is a wrong outcome, reported below
           wrong.append("\n  ").append(r.name).append(" at ").append(t).append(" threw ")

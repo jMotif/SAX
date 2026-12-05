@@ -87,7 +87,7 @@ public class TestCLIBadInput {
         Run run = run(dir, main, "-d", missing, "-o", out.getPath(), "--threshold", t);
         String what = main.getSimpleName() + " --threshold " + t;
         assertUsageError(what, run,
-            "normalization threshold must be > 0, got " + Double.parseDouble(t));
+            "normalization threshold must be finite and > 0, got " + Double.parseDouble(t));
         // exit -10: 246 on Linux and macOS, -10 on Windows
         assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
         assertTrue(what + ": first stderr line", run.stderr.startsWith("Error: "));
@@ -333,7 +333,7 @@ public class TestCLIBadInput {
         Run run = run(dir, main, args.toArray(new String[args.size()]));
         String what = main.getSimpleName() + " --threshold " + t;
         // the message of a threshold <= 0
-        assertUsageError(what, run, "normalization threshold must be > 0, got " + t);
+        assertUsageError(what, run, "normalization threshold must be finite and > 0, got " + t);
         assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
         assertFalse(what + " wrote output", out.exists());
       }
