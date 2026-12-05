@@ -60,6 +60,29 @@ history kept in the README.
   count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
   sequential implementation, as -1 and 1 already did.
 
+### Changed
+- **The z-normalization threshold must be > 0:** every public method that takes the
+  threshold now throws `IllegalArgumentException` when it is 0, negative or NaN, before
+  doing any work; the message names the value (`normalization threshold must be > 0,
+  got 0.0`). The methods: `TSProcessor.znorm`; `SAXProcessor.ts2string`,
+  `ts2saxByChunking`, `ts2saxViaWindow`, `ts2saxViaWindowGlobalZNorm`,
+  `ts2saxViaWindowSkipping`, `approximationDistancePAA`, `approximationDistanceAlphabet`
+  and `ts2Shingles`; both `HOTSAXImplementation.series2Discords`;
+  `BruteForceDiscordImplementation.series2BruteForceDiscords`;
+  `BruteForceMotifImplementation.series2BruteForceMotifs`;
+  `EMMAImplementation.series2EMMAMotifs`; `ParallelSAXImplementation.process`; and the
+  `SAXWorker` constructor. The new `TSProcessor.checkNormalizationThreshold` does the check.
+  Every release accepted any threshold. At 0 or below, a flat window (SD 0) passed the
+  threshold test and was divided by zero: its z-normalized values were NaN and its SAX word
+  took the first letters, with no error or warning (a constant window, w = 20, PAA 4,
+  alphabet 4: `aaaa` at threshold 0 or -1, `cccc` at 0.01). In 2.0.3 a NaN threshold
+  counted no window as flat, with the same NaN result (constant 1.0: `aaaa`); with the
+  `!(sd >= threshold)` test of the SAX-2 fix above it counted every window as flat, so every
+  window became zeros. `+Infinity` stays allowed and turns every window into zeros.
+  **Callers that pass 0, a negative value or NaN now get an exception;** pass a small
+  positive value such as 0.01, the CLI default. Input the old version accepted is now
+  rejected, so the next release is a minor version.
+
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
   after the release, so a `mvn install` from master put unreleased code into the local

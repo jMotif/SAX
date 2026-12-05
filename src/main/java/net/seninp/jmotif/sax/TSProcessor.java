@@ -280,13 +280,32 @@ public class TSProcessor {
   }
 
   /**
+   * Checks a z-normalization threshold: it must be greater than 0. {@code +Infinity} is allowed
+   * and z-normalizes every series to zeros.
+   *
+   * @param normalizationThreshold the threshold to check.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
+   */
+  public static void checkNormalizationThreshold(double normalizationThreshold) {
+    // !(t > 0) rather than t <= 0, so that NaN is rejected too
+    if (!(normalizationThreshold > 0D)) {
+      throw new IllegalArgumentException(
+          "normalization threshold must be > 0, got " + normalizationThreshold);
+    }
+  }
+
+  /**
    * Z-Normalize routine.
    * 
    * @param series the input timeseries.
-   * @param normalizationThreshold the zNormalization threshold value.
+   * @param normalizationThreshold the z-normalization threshold, greater than 0
+   * ({@code +Infinity} allowed): a series whose standard deviation is below it, or is NaN,
+   * z-normalizes to zeros.
    * @return Z-normalized time-series.
+   * @throws IllegalArgumentException if the threshold is 0, negative or NaN.
    */
   public double[] znorm(double[] series, double normalizationThreshold) {
+    checkNormalizationThreshold(normalizationThreshold);
     double[] res = new double[series.length];
     double sd = stDev(series);
     // !(sd >= t) rather than sd < t: a NaN SD (from a NaN or infinite value) counts as below

@@ -65,7 +65,7 @@ Usage: <main class> [options]
       number of threads to use
       Default: 1
     --threshold
-      SAX normalization threshold
+      SAX normalization threshold, > 0
       Default: 0.01
     --window_size, -w
       SAX sliding window size
@@ -127,6 +127,8 @@ for (Integer idx : res.getAllIndices()) {
 ```
 
 The output matches the command-line example above (`0, aabc`, `8, aacc`, `14, abcc`, ...). `getAllIndices()` returns the indexes sorted; `getIndexes()` returns them unordered.
+
+The z-normalization threshold must be greater than 0: a window whose standard deviation is below it z-normalizes to zeros (the middle letters). Every method that takes a threshold throws `IllegalArgumentException` for 0, a negative value or NaN. `Double.POSITIVE_INFINITY` is allowed and turns every window into zeros.
 
 ### Multi-threaded discretization via a sliding window
 
