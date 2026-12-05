@@ -51,10 +51,10 @@ import javax.imageio.stream.FileImageOutputStream;
  * <li>A call to either <code>getChartImage()</code> or <code>saveToFile(String)</code>.</li>
  * </ol>
  * 
- * <h3>Instantiation</h3>
+ * <h2>Instantiation</h2>
  * <p>
  * Construction of a new <code>HeatChart</code> instance is through its one constructor which takes
- * a 2-dimensional array of <tt>doubles</tt> which should contain the z-values for the chart.
+ * a 2-dimensional array of <code>doubles</code> which should contain the z-values for the chart.
  * Consider this array to be the grid of values which will instead be represented as colours in the
  * chart.
  * 
@@ -64,7 +64,7 @@ import javax.imageio.stream.FileImageOutputStream;
  * Otherwise, the x/y axis values can be set with the <code>setXValues</code> and <code>setYValues
  * </code> methods. Both methods are overridden with two forms:
  * 
- * <h4>Object axis values</h4>
+ * <h3>Object axis values</h3>
  * 
  * <p>
  * The simplist way to set the axis values is to use the methods which take an array of Object[].
@@ -72,7 +72,7 @@ import javax.imageio.stream.FileImageOutputStream;
  * number of rows for setYValues. The string representation of the objects will then be used as the
  * axis values.
  * 
- * <h4>Offset and Interval</h4>
+ * <h3>Offset and Interval</h3>
  * 
  * <p>
  * This is convenient way of defining numerical values along the axis. One of the two methods takes
@@ -105,14 +105,14 @@ import javax.imageio.stream.FileImageOutputStream;
  * the xOffset of 1.0. The y-values are calculated in the same way to give a range of values from
  * 0.0 to 6.0.
  * 
- * <h3>Configuration</h3>
+ * <h2>Configuration</h2>
  * <p>
  * This step is optional. By default the heat chart will be generated without a title or labels on
  * the axis, and the colouring of the heat map will be in grayscale. A large range of configuration
  * options are available to customise the chart. All customisations are available through simple
  * accessor methods. See the javadoc of each of the methods for more information.
  * 
- * <h3>Output</h3>
+ * <h2>Output</h2>
  * <p>
  * The generated heat chart can be obtained in two forms, using the following methods:
  * <ul>
@@ -627,7 +627,7 @@ public class HeatChart {
    * title will be displayed centralised horizontally at the top of any generated charts.
    * 
    * <p>
-   * If the title is set to <tt>null</tt> then no title will be displayed.
+   * If the title is set to <code>null</code> then no title will be displayed.
    * 
    * <p>
    * Defaults to null.
@@ -653,7 +653,7 @@ public class HeatChart {
    * The label will be displayed horizontally central of the x-axis bar.
    * 
    * <p>
-   * If the xAxisLabel is set to <tt>null</tt> then no label will be displayed.
+   * If the xAxisLabel is set to <code>null</code> then no label will be displayed.
    * 
    * <p>
    * Defaults to null.
@@ -679,7 +679,7 @@ public class HeatChart {
    * The label will be displayed horizontally central of the y-axis bar.
    * 
    * <p>
-   * If the yAxisLabel is set to <tt>null</tt> then no label will be displayed.
+   * If the yAxisLabel is set to <code>null</code> then no label will be displayed.
    * 
    * <p>
    * Defaults to null.

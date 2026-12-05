@@ -144,6 +144,16 @@ history kept in the README.
   after the release, so a `mvn install` from master put unreleased code into the local
   repository under the released coordinates (SAX-22).
 
+### Docs
+- **`mvn javadoc:javadoc` passes:** it failed with 5 doclint errors in the vendored
+  `util/HeatChart.java` (an `<h3>` after the class comment's implicit `<h1>`, and four `<tt>`
+  tags, which HTML5 lacks). The headings now start at `<h2>` and `<tt>` is `<code>`. The release
+  profile still sets `doclint` to `none`.
+- **`approximationDistancePAA` and `approximationDistanceAlphabet`** now say that a window below
+  the threshold, or with a NaN standard deviation, is measured as zeros and still counts in the
+  average: it adds 0 to the PAA distance, and for an even alphabet size it adds the central line
+  of the letter that holds 0 to the alphabet distance (0.674 for size 2).
+
 ## [2.0.3] — 2026-12-03
 
 ### Fixed
