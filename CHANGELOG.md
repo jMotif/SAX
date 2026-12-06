@@ -53,9 +53,10 @@ history kept in the README.
   reported a max of 4.9E-324. They now start at negative infinity, and the minimum at
   positive infinity (it started at `Double.MAX_VALUE`, wrong only for a series of
   `+Infinity`). `max` of an empty array now returns negative infinity (was 4.9E-324) and
-  `min` positive infinity (was 1.797e308). `TSProcessor.normOne` of an all-negative series
-  now returns zeros, through its `max <= 0` guard; it divided by 4.9E-324 and returned
-  -Infinity (or values such as -2e303 for magnitudes below 1e-15).
+  `min` positive infinity (was 1.797e308). In 2.0.3 `TSProcessor.normOne` of an all-negative
+  series divided by 4.9E-324 and returned -Infinity (or values such as -2e303 for magnitudes
+  below 1e-15); it now scales min to max, see "`TSProcessor.normOne` scales min to max" under
+  Changed.
 - **`ParallelSAXImplementation.process` with 0 threads (SAX-27):** it divided by the thread
   count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
   sequential implementation, as -1 and 1 already did.
@@ -147,6 +148,16 @@ history kept in the README.
   distances (which measure against the central lines) do not change.
 
 ### Changed
+- **`TSProcessor.normOne` scales min to max (ruling of 2026-12-06):** it now returns
+  `(x - min) / (max - min)`, so the minimum maps to 0 and the maximum to 1, as its Javadoc
+  ("Normalizes data in interval 0-1") says. From 0.3.0 (2015) to 2.0.3 it divided by the
+  maximum: `{-1, 2}` gave `[-0.5, 1.0]` and now gives `[0, 1]`; `{3, 1, 5, 4}` gave
+  `[0.6, 0.2, 1.0, 0.8]` and now gives `[0.5, 0, 1, 0.75]`. A constant series has no range
+  and now gives zeros (a positive one gave ones): any value would be arbitrary, 0 avoids the
+  NaN of 0 / 0, and `znorm` also maps a flat window to zeros. NaN values stay NaN; an empty or
+  all-NaN series gives zeros. **Results change for every series whose minimum is not 0.** No
+  code in this library, GI, GrammarViz, sax-vsm or jmotif-conformance calls `normOne` (a search
+  of their master branches), so only outside callers see the change.
 - **The z-normalization threshold must be > 0:** every public method that takes the
   threshold now throws `IllegalArgumentException` when it is 0, negative or NaN, before
   doing any work; the message names the value (`normalization threshold must be finite and
