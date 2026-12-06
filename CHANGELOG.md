@@ -250,6 +250,20 @@ history kept in the README.
   master before this change; a NaN next to an infinity stayed NaN after
   imputation (`{Inf, NaN, 3}` gave `{Inf, NaN, 3}`). **Callers that pass infinite values now
   get an exception;** replace them first, for example with NaN, which is imputed.
+- **Breakpoints are exact normal quantiles (ruling of 2026-12-05):** `NormalAlphabet.getCuts(a)`
+  now returns `norm.ppf(k / a)`, k = 1 to a - 1, as scipy computes it (the doubles saxpy uses),
+  written as 17-significant-digit literals. `scripts/NormalCuts.py` generates them and
+  `TestNormalAlphabetCuts` pins their bits. Every release from 0.1.0 to 2.0.3 has the same
+  cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`, `±0.6744898`, up to 5.0e-8
+  from the quantile) and 15 digits for sizes 5 to 20 (up to 4.9e-15); 164 of the 190 values
+  change. The MINDIST tables (`getDistanceMatrix`) keep their 6-digit values. **Results
+  change** in rare windows: a letter changes where a PAA value lies between the old and the
+  new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
+  has a PAA value of 0.6744897630426008, above the new cut 0.67448975019608171 and below the
+  old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
+  windows of the repository's test series (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) found
+  3 such letters, all at alphabet 4 in `300_signal1.txt`. The 60 command-line runs and the
+  2,940 API calls of the comparison in the EMMA entry above gave the same words as before.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
