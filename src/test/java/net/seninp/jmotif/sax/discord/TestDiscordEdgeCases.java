@@ -7,7 +7,6 @@ import java.util.Arrays;
 import java.util.Random;
 import org.junit.Test;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
-import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.registry.LargeWindowAlgorithm;
 
@@ -71,24 +70,28 @@ public class TestDiscordEdgeCases {
     assertEquals("n=w has no discord", 0, bruteForce(randomWalk(W, 7), 1).getSize());
   }
 
-  /** A series shorter than the window is an error, for brute force as for HOT-SAX. */
+  /**
+   * A series shorter than the window is an error, for brute force as for HOT-SAX: an
+   * IllegalArgumentException since the ruling of 2026-12-06 (a SAXException before).
+   */
   @Test
   public void testSeriesShorterThanWindow() throws Exception {
     for (int n : new int[] { 50, 98, 99 }) {
       double[] s = randomWalk(n, 7);
+      String message = "window size must be between 1 and the series length (" + n + "), got " + W;
       try {
         bruteForce(s, 1);
-        fail("n=" + n + " < w: brute force should throw SAXException");
+        fail("n=" + n + " < w: brute force should throw IllegalArgumentException");
       }
-      catch (SAXException e) {
-        assert true;
+      catch (IllegalArgumentException e) {
+        assertEquals("brute force, n=" + n, message, e.getMessage());
       }
       try {
         hotSax(s, 1);
-        fail("n=" + n + " < w: HOT-SAX should throw SAXException");
+        fail("n=" + n + " < w: HOT-SAX should throw IllegalArgumentException");
       }
-      catch (SAXException e) {
-        assert true;
+      catch (IllegalArgumentException e) {
+        assertEquals("HOT-SAX, n=" + n, message, e.getMessage());
       }
     }
   }

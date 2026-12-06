@@ -165,7 +165,7 @@ public class TestNormalizationThreshold {
         t -> HOTSAXImplementation.series2Discords(sh, 2, W, 4, 4, NONE, t)));
     r.add(new Rejection("series2Discords(Random)", HOTSAXImplementation.class, "series2Discords",
         t -> HOTSAXImplementation.series2Discords(sh, 2, W, 4, 4, NONE, t, new Random(1))));
-    // window longer than the series: without its own check this throws SAXException
+    // window longer than the series: without its own check this fails the window check
     r.add(new Rejection("series2BruteForceDiscords, window > series",
         BruteForceDiscordImplementation.class, "series2BruteForceDiscords",
         t -> BruteForceDiscordImplementation.series2BruteForceDiscords(sh, W, 2,

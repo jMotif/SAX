@@ -642,6 +642,56 @@ public class TestCLIBadInput {
   }
 
   @Test
+  public void testTooManyShinglesIsAnErrorLine() throws Exception {
+    // before, the printers built every possible shingle and ran out of memory (20^6, 17^7) or
+    // failed with "Requested array size exceeds VM limit" (20^10), each with a stack trace
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    String[][] bad = { { "-a", "20", "-s", "6" }, { "-a", "17", "-s", "7" },
+        { "-a", "20", "-s", "10" }, { "-a", "2", "-s", "25" } };
+    for (Class<?> main : mains) {
+      for (String[] b : bad) {
+        for (boolean dataExists : new boolean[] { true, false }) {
+          Path dir = Files.createTempDirectory("jmotif-cli");
+          File out = dir.resolve("out.txt").toFile();
+          File chart = dir.resolve("chart.png").toFile();
+          String data = !dataExists ? dir.resolve("no-such-file.txt").toString()
+              : UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+          List<String> args = new ArrayList<String>(Arrays.asList("-d", data, "-o",
+              out.getPath(), "-b", chart.getPath(), "-w", "30", "-p", "25"));
+          args.addAll(Arrays.asList(b));
+          Run run = run(dir, main, args.toArray(new String[args.size()]));
+          String what = main.getSimpleName() + " " + String.join(" ", b)
+              + (dataExists ? "" : ", no data file");
+          assertUsageError(what, run, "alphabet size ^ shingle size must be at most 16777216"
+              + " (2^24), got " + b[1] + "^" + b[3]);
+          assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+          assertFalse(what + " wrote output", out.exists());
+          assertFalse(what + " wrote a bitmap", chart.exists());
+        }
+      }
+    }
+  }
+
+  @Test
+  public void testEmptyUcrFileIsAnErrorLine() throws Exception {
+    // before, an empty file ended in a NullPointerException trace ("shinglesSet" is null), exit 1
+    String[] contents = { "", "\n  \n\t\n" };
+    for (String content : contents) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      File chart = dir.resolve("chart.png").toFile();
+      Path data = dir.resolve("empty.txt");
+      Files.writeString(data, content, StandardCharsets.UTF_8);
+      Run run = run(dir, UCRdataBitmapPrinter.class, "-d", data.toString(), "-o", out.getPath(),
+          "-b", chart.getPath());
+      String what = "UCRdataBitmapPrinter on a file of " + content.length() + " characters";
+      assertFileError(what, run, "cannot use input file " + data + ": it has no series");
+      assertFalse(what + " wrote output", out.exists());
+      assertFalse(what + " wrote a bitmap", chart.exists());
+    }
+  }
+
+  @Test
   public void testShingleSizeEqualToPaaSizeIsAccepted() throws Exception {
     // the upper bound is inclusive: a shingle as long as the SAX word is one shingle per word
     Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };

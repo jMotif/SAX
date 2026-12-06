@@ -14,6 +14,15 @@ import net.seninp.jmotif.sax.UnknownArgumentValidator;
  */
 public class BitmapParameters {
 
+  /**
+   * The largest alphabet size to the power of the shingle size the printers accept, 2^24. The
+   * printers hold every possible shingle in memory. At 2^24 TSBitmapPrinter ran with a 4 GB heap
+   * and not with 3 GB at alphabet 2 and shingle 24 (the longest shingles), and with 3 GB at 4^12,
+   * 8^8 and 16^6. UCRdataBitmapPrinter keeps the counts of every series, so its heap also grows
+   * with the number of series (ruling of 2026-12-06).
+   */
+  static final long MAX_SHINGLES = 1L << 24;
+
   // general setup
   //
   @Parameter(validateWith = UnknownArgumentValidator.class)
@@ -57,8 +66,11 @@ public class BitmapParameters {
 
   // shingling parameter
   //
-  @Parameter(names = { "--shingle_size",
-      "-s" }, description = "Shingle size (i.e. Level in terms of the original article)")
+  @Parameter(names = { "--shingle_size", "-s" }, description = "Shingle size (i.e. Level in terms"
+      + " of the original article); alphabet size ^ shingle size must be at most 16777216 (2^24),"
+      + " since every possible shingle is held in memory. At the limit TSBitmapPrinter needs a 4 GB"
+      + " heap (-Xmx4g); UCRdataBitmapPrinter needs more, growing with the number of series, so a"
+      + " file with many series can need a larger -Xmx")
   public static int SHINGLE_SIZE = 2;
 
   /**
@@ -122,6 +134,29 @@ public class BitmapParameters {
       throw new IllegalArgumentException("shingle size must be between 1 and the PAA size ("
           + paaSize + "), got " + shingleSize);
     }
+  }
+
+  /**
+   * Checks that the number of possible shingles, alphabet size ^ shingle size, is at most
+   * {@link #MAX_SHINGLES}. The printers build every one of them before reading the data; above
+   * the limit they ran out of memory, or failed with "Requested array size exceeds VM limit", with
+   * a stack trace.
+   *
+   * @param alphabetSize the alphabet size, already checked to be at least 2.
+   * @param shingleSize the shingle size, already checked to be at least 1.
+   * @return alphabet size ^ shingle size.
+   * @throws IllegalArgumentException if alphabet size ^ shingle size is above the limit.
+   */
+  static long checkShingleCount(int alphabetSize, int shingleSize) {
+    long count = 1;
+    for (int i = 0; i < shingleSize; i++) {
+      count = count * alphabetSize;
+      if (count > MAX_SHINGLES) {
+        throw new IllegalArgumentException("alphabet size ^ shingle size must be at most "
+            + MAX_SHINGLES + " (2^24), got " + alphabetSize + "^" + shingleSize);
+      }
+    }
+    return count;
   }
 
 }

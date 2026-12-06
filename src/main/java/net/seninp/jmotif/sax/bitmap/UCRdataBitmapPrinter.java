@@ -92,13 +92,16 @@ public class UCRdataBitmapPrinter {
         return;
       }
 
-      // reject a bad threshold, PAA, shingle, alphabet or window size before reading the data
+      // reject a bad threshold, PAA, shingle, alphabet or window size, or too many shingles,
+      // before reading the data
       TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
       BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
       BitmapParameters.checkShingleSize(BitmapParameters.SHINGLE_SIZE,
           BitmapParameters.SAX_PAA_SIZE);
       BitmapParameters.checkAlphabetSize(BitmapParameters.SAX_ALPHABET_SIZE,
           new NormalAlphabet().getMaxSize());
+      BitmapParameters.checkShingleCount(BitmapParameters.SAX_ALPHABET_SIZE,
+          BitmapParameters.SHINGLE_SIZE);
       BitmapParameters.checkWindowSize(BitmapParameters.SAX_WINDOW_SIZE,
           BitmapParameters.SAX_PAA_SIZE);
       // and a missing input or an unwritable output before reading or writing anything
@@ -142,6 +145,11 @@ public class UCRdataBitmapPrinter {
       // read the file
       //
       Map<String, List<double[]>> data = UCRUtils.readUCRData(BitmapParameters.IN_FILE);
+      // an empty file (or blank lines only): before, a NullPointerException trace, exit 1
+      if (data.isEmpty()) {
+        throw new IOException("cannot use input file " + BitmapParameters.IN_FILE
+            + ": it has no series");
+      }
 
       LOGGER.info("read from {}", BitmapParameters.IN_FILE);
       LOGGER.info("{}", UCRUtils.datasetStats(data, ""));

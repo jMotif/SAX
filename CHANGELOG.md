@@ -43,8 +43,9 @@ history kept in the README.
   have no non-overlapping neighbour; since 0.9.0 (2015) brute force reported one of them as a
   discord at distance `Double.MAX_VALUE` (1.797e308). It now skips them, as HOT-SAX does,
   and returns fewer discords, or none, when no other window qualifies. A series shorter
-  than the window now throws `SAXException`, as HOT-SAX does; it threw a
-  `RuntimeException` for `n <= w-2` and returned nothing for `n = w-1`.
+  than the window is now rejected (with `IllegalArgumentException`; see "Discord searches
+  check the window" below); it threw a `RuntimeException` for `n <= w-2` and returned nothing
+  for `n = w-1`.
 - **Brute-force motifs with no match (SAX-3):** `series2BruteForceMotifs` threw
   `NullPointerException` when no window had a match in range; it now returns an empty
   motif at location -1, as EMMA does.
@@ -433,6 +434,46 @@ history kept in the README.
   was written (stack trace, exit 1), and the other two wrote no bitmap and exited 0.
   `HeatChart.saveToFile` applies the same rule through the new `HeatChart.imageFormat(File)`,
   so it now throws `IOException` for those names; it returned normally and wrote nothing.
+- **Discord searches check the window (ruling of 2026-12-06):**
+  `BruteForceDiscordImplementation.series2BruteForceDiscords` and both
+  `HOTSAXImplementation.series2Discords`, the library's only discord searches, throw
+  `IllegalArgumentException` for a window below 1 or longer than the series (`window size must
+  be between 1 and the series length (200), got 0`), after the threshold and discord-count
+  checks and before the series is imputed. In 2.0.3, at n = 200: brute force returned no
+  discord for w = 0 and w = 201, threw `RuntimeException` (`The location -1,200 out of bounds
+  [0,199]`) for w = 202 and longer, and `IndexOutOfBoundsException` for w = -1; HOT-SAX
+  threw `SAXException` for 0 (`PAA size can't be greater than the timeseries size.`) and 201
+  (`Unable to saxify via window, window size is greater than the timeseries length...`), and
+  `IllegalArgumentException: 0 > -1` for -1. On master before this change brute force threw
+  `SAXException` for 201. **Callers that catch `SAXException` for a window below 1 or longer
+  than the series** now get the unchecked `IllegalArgumentException` instead: brute force for a
+  longer window, HOT-SAX for both. Windows from 1 to n give the same results as before.
+- **The bitmap printers cap the number of shingles (ruling of 2026-12-06):** `TSBitmapPrinter` and
+  `UCRdataBitmapPrinter` build every possible shingle, alphabet size ^ shingle size of them,
+  before they read the data. They now refuse more than 16,777,216 (2^24) with the other option
+  checks, before the files are checked, and print the usage: `Error: alphabet size ^ shingle size
+  must be at most 16777216 (2^24), got 20^6`, exit -10 (246 on Linux). In 2.0.3 and on master
+  before this change, `-a 20 -s 6` ran out of memory (`OutOfMemoryError: Java heap space`) in the
+  default heap of a 31 GB machine (7.7 GB), and `-a 20 -s 10` failed at once with
+  `OutOfMemoryError: Requested array size exceeds VM limit`, each with a stack trace and exit 1.
+  At the limit `TSBitmapPrinter` (on a 300-point series) ran with `-Xmx4g` and ran out of memory
+  with `-Xmx3g` at alphabet 2 and shingle 24, the longest shingles; 4^12, 8^8 and 16^6 ran with
+  `-Xmx3g`. So `TSBitmapPrinter` needs about a 4 GB heap (`-Xmx4g`) for the largest accepted
+  values; the default heap is a quarter of the memory the system reports. `UCRdataBitmapPrinter`
+  builds the shingles again for each series and keeps one count per possible shingle for every
+  series, so it needs more: at 16^6 it ran in the 7.7 GB default heap on the 16, 28 and 50 series
+  of the `DiatomSizeReduction`, `Coffee` and `GunPoint` training sets (66 to 214 s, using the
+  whole heap), and at 2^24 with shingle 24 on the 16 series (202 s); the 30 series of the
+  repository's `CBF_TRAIN` at 16^6 ran out of memory with `-Xmx4g` and ran with `-Xmx8g` (109 s).
+  A file with many series can need a larger `-Xmx` (ruling of 2026-12-06). The `-s` usage line
+  states the limit, the 4 GB figure for `TSBitmapPrinter`, and that `UCRdataBitmapPrinter` can
+  need more.
+- **An empty UCR file is an error line (ruling of 2026-12-06):** `UCRdataBitmapPrinter` on a
+  file with no series (empty, or blank lines only) prints `Error: cannot use input file
+  data.txt: it has no series` without the usage, writes nothing, and exits -10 (246 on Linux),
+  as the other file errors do. In 2.0.3 and on master before this change it ended in
+  `NullPointerException: Cannot invoke "java.util.TreeSet.size()" because "shinglesSet" is
+  null`, a stack trace and exit 1.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

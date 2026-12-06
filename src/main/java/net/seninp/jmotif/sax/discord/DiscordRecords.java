@@ -34,6 +34,21 @@ public class DiscordRecords implements Iterable<DiscordRecord> {
     }
   }
 
+  /**
+   * Checks the window size against the series. Brute force and HOT-SAX call it after the threshold
+   * and discord-count checks, before any other work.
+   *
+   * @param windowSize the sliding window size.
+   * @param seriesLength the series length.
+   * @throws IllegalArgumentException if the window size is below 1 or above the series length.
+   */
+  static void checkWindowSize(int windowSize, int seriesLength) {
+    if (windowSize < 1 || windowSize > seriesLength) {
+      throw new IllegalArgumentException("window size must be between 1 and the series length ("
+          + seriesLength + "), got " + windowSize);
+    }
+  }
+
   /** Storage container. */
   private final SortedArrayList<DiscordRecord> discords;
 
