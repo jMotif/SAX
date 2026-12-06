@@ -130,8 +130,8 @@ history kept in the README.
   release from 0.1.0 to 2.0.3 (checked on seven Central jars; they date from the first commit
   with code, 83eee75). 1,084 of the 2,869 entries lay above the gap between the cuts they stand
   for, by up to 5.0e-7, so `SAXProcessor.saxMinDist` could exceed the distance it lower-bounds.
-  At alphabet 4, the largest value below the first cut (letter `a`) and 0 (letter `c`) are
-  0.67448975019608171 apart, and the table gave 0.67449. The tables are now computed from the
+  At alphabet 4, the gap between letters `a` and `c` is the distance from the first cut to 0,
+  0.67448975019608171, and the table gave 0.67449. The tables are now computed from the
   cuts when the class loads: 0 for equal or adjacent letters, otherwise
   `cuts[max(i, j) - 1] - cuts[min(i, j)]`. `scripts/NormalCuts.py --distances` prints the same
   values, and the squares of all 2,869 equal jmotif-R's `sax_distance_matrix`, which holds
@@ -142,7 +142,7 @@ history kept in the README.
   at most 5.0e-7 times the square root of the window length. For example, on a 20-point series
   of two piecewise-constant windows at w = 10, PAA 5, alphabet 15 and range 0.6941515674, the
   windows are 0.6941511348 apart and the old MINDIST was 0.694152: EMMA found no motif and now
-  finds window 0 with its match at 10. VALIDEMMA No other method of the library uses the
+  finds window 0 with its match at 10. No other method of the library uses the
   tables: SAX words, numerosity reduction, the discord searches and the approximation
   distances (which measure against the central lines) do not change.
 
@@ -371,9 +371,9 @@ history kept in the README.
   `DiscordDiscoveryPerformanceNew`, `MoviePrinter` and five more) moved from the library to the
   test sources. The jars from 0.9.0 (9cb8747) to 2.0.3 carried it (six checked on Central). No
   class of the library or its command-line tools uses it, nor do GI, GrammarViz, sax-vsm or jmotif-conformance. jfreechart,
-  which only `MoviePrinter` used, is now a test dependency: the published POM no longer lists it
+  which only `MoviePrinter` used, is now a test dependency: the published POM lists it at test scope only
   (it was optional, so no project received it from this one), and the jar with dependencies
-  (`-Psingle`) no longer bundles it, 217 entries instead of 1,008 and 0.5 MB instead of 3.9 MB.
+  (`-Psingle`) no longer bundles it, 217 entries instead of 1,008 (a 0.28 MB file instead of 1.96 MB).
 - **jcommander is optional (ruling of 2026-12-06):** only the command-line tools
   (`SAXCLIConverter`, `TSBitmapPrinter`, `UCRdataBitmapPrinter` and their parameter classes) use
   it, so the published POM now marks it `<optional>`, as jfreechart was. **Projects that use
