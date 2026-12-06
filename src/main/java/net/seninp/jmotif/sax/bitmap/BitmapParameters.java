@@ -18,7 +18,8 @@ public class BitmapParameters {
    * The largest alphabet size to the power of the shingle size the printers accept, 2^24. The
    * printers hold every possible shingle in memory. At 2^24 TSBitmapPrinter ran with a 4 GB heap
    * and not with 3 GB at alphabet 2 and shingle 24 (the longest shingles), and with 3 GB at 4^12,
-   * 8^8 and 16^6. The default heap, a quarter of the physical memory, is 4 GB on a 16 GB machine.
+   * 8^8 and 16^6. UCRdataBitmapPrinter keeps the counts of every series, so its heap also grows
+   * with the number of series (ruling of 2026-12-06).
    */
   static final long MAX_SHINGLES = 1L << 24;
 
@@ -67,7 +68,9 @@ public class BitmapParameters {
   //
   @Parameter(names = { "--shingle_size", "-s" }, description = "Shingle size (i.e. Level in terms"
       + " of the original article); alphabet size ^ shingle size must be at most 16777216 (2^24),"
-      + " since every possible shingle is held in memory (up to 4 GB of heap at the limit)")
+      + " since every possible shingle is held in memory. At the limit TSBitmapPrinter needs a 4 GB"
+      + " heap (-Xmx4g); UCRdataBitmapPrinter needs more, growing with the number of series, so a"
+      + " file with many series can need a larger -Xmx")
   public static int SHINGLE_SIZE = 2;
 
   /**
@@ -141,9 +144,10 @@ public class BitmapParameters {
    *
    * @param alphabetSize the alphabet size, already checked to be at least 2.
    * @param shingleSize the shingle size, already checked to be at least 1.
+   * @return alphabet size ^ shingle size.
    * @throws IllegalArgumentException if alphabet size ^ shingle size is above the limit.
    */
-  static void checkShingleCount(int alphabetSize, int shingleSize) {
+  static long checkShingleCount(int alphabetSize, int shingleSize) {
     long count = 1;
     for (int i = 0; i < shingleSize; i++) {
       count = count * alphabetSize;
@@ -152,6 +156,7 @@ public class BitmapParameters {
             + MAX_SHINGLES + " (2^24), got " + alphabetSize + "^" + shingleSize);
       }
     }
+    return count;
   }
 
 }

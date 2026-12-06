@@ -35,8 +35,9 @@ public class BruteForceDiscordImplementation {
    * {@link TSProcessor#interpolateNaN(double[])}.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
    * number of discords is 0 or negative, if the window size is below 1 or above the series length
-   * (up to 2.0.3 a longer window threw SAXException), if the series holds +Infinity or -Infinity,
-   * if a filled NaN gap overflows to an infinity, or if every value of the series is NaN.
+   * (in 2.0.3 a window of n + 1 returned no discord and a longer one threw RuntimeException), if
+   * the series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if
+   * every value of the series is NaN.
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,
