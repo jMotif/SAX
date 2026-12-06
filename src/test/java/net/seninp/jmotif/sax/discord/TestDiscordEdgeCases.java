@@ -205,4 +205,39 @@ public class TestDiscordEdgeCases {
     }
   }
 
+  /**
+   * Two bumps of different height on a periodic series: windows 109 and 209 are each other's
+   * nearest neighbour, so they tie exactly at the largest NN distance. HOT-SAX meets 209 first at
+   * PAA 4 and alphabet 4, so without its lowest-position tie-break it returns 209; brute force
+   * and HOT-SAX must both return 109, whatever the visit order.
+   */
+  @Test
+  public void testTieGoesToTheLowestPosition() throws Exception {
+    Random r = new Random(0);
+    double[] pattern = new double[20];
+    for (int i = 0; i < pattern.length; i++) {
+      pattern[i] = r.nextGaussian();
+    }
+    double[] s = new double[300];
+    for (int i = 0; i < s.length; i++) {
+      s[i] = pattern[i % 20];
+    }
+    for (int i = 100; i < 110; i++) {
+      s[i] += 6.0;
+    }
+    for (int i = 200; i < 210; i++) {
+      s[i] += 6.5;
+    }
+    DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, 20, 1,
+        new LargeWindowAlgorithm(), THRESHOLD);
+    assertEquals(109, bf.get(0).getPosition());
+    assertEquals(0.19770488451737273, bf.get(0).getNNDistance(), 0D);
+    assertSameDiscords("ordered visits", bf, HOTSAXImplementation.series2Discords(s, 1, 20, 4, 4,
+        NumerosityReductionStrategy.NONE, THRESHOLD));
+    for (long seed = 0; seed < 5; seed++) {
+      assertSameDiscords("Random(" + seed + ")", bf, HOTSAXImplementation.series2Discords(s, 1,
+          20, 4, 4, NumerosityReductionStrategy.NONE, THRESHOLD, new Random(seed)));
+    }
+  }
+
 }

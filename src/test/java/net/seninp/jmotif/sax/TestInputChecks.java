@@ -78,6 +78,9 @@ public class TestInputChecks {
     assertEquals("at most 25 cuts (26 letters) are supported, got 30", e.getMessage());
     assertThrows(IllegalArgumentException.class, () -> tp.ts2String(vals, cuts26));
     assertThrows(IllegalArgumentException.class, () -> tp.num2char(100, cuts26));
+    // ts2String checks the cuts itself: with no values, num2char never runs
+    e = assertThrows(IllegalArgumentException.class, () -> tp.ts2String(new double[0], cuts30));
+    assertEquals("at most 25 cuts (26 letters) are supported, got 30", e.getMessage());
     // 25 cuts use all 26 letters
     double[] cuts25 = Arrays.copyOf(cuts26, 25);
     assertEquals("bz", String.valueOf(tp.ts2String(vals, cuts25)));
