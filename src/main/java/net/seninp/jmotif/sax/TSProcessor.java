@@ -305,10 +305,14 @@ public class TSProcessor {
   public static void checkFinite(double[] series) {
     for (int i = 0; i < series.length; i++) {
       if (Double.isInfinite(series[i])) {
-        throw new IllegalArgumentException("series must be finite, got "
-            + (series[i] > 0 ? "Inf" : "-Inf") + " at index " + i);
+        throw notFinite(series[i], i);
       }
     }
+  }
+
+  private static IllegalArgumentException notFinite(double value, int index) {
+    return new IllegalArgumentException("series must be finite, got "
+        + (value > 0 ? "Inf" : "-Inf") + " at index " + index);
   }
 
   /**
@@ -322,13 +326,16 @@ public class TSProcessor {
    * <li>NaN before the first valid value take that value; NaN after the last valid value take
    * that value.</li>
    * </ul>
-   * Infinite values are rejected first, by {@link #checkFinite(double[])}.
+   * Infinite values are rejected first, by {@link #checkFinite(double[])}. A filled value that
+   * overflows to an infinity is rejected with the same message, naming the filled position: for
+   * {@code {Double.MAX_VALUE, NaN, -Double.MAX_VALUE}}, {@code series must be finite, got -Inf at
+   * index 1}.
    *
    * @param series the series; it is not modified.
    * @return a new array with every NaN replaced; a copy of the series if it has none, an empty
    * array for an empty series.
-   * @throws IllegalArgumentException if the series holds +Infinity or -Infinity, or if every value
-   * of a non-empty series is NaN.
+   * @throws IllegalArgumentException if the series holds +Infinity or -Infinity, if a filled value
+   * overflows to an infinity, or if every value of a non-empty series is NaN.
    */
   public static double[] interpolateNaN(double[] series) {
     checkFinite(series);
@@ -355,6 +362,10 @@ public class TSProcessor {
         double x1 = res[i1];
         for (int k = i0 + 1; k < i1; k++) {
           res[k] = x0 + (x1 - x0) * (double) (k - i0) / (double) (i1 - i0);
+          // finite neighbours can still overflow, e.g. x1 - x0 for MAX_VALUE and -MAX_VALUE
+          if (Double.isInfinite(res[k])) {
+            throw notFinite(res[k], k);
+          }
         }
         i0 = i1;
       }

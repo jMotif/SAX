@@ -114,6 +114,37 @@ public class TestInterpolateNaN {
     TSProcessor.interpolateNaN(new double[] { 1, NAN, Double.MAX_VALUE, -Double.MAX_VALUE });
   }
 
+  /**
+   * A filled value that overflows to an infinity is rejected with the same message, at the filled
+   * position (ruling of 2026-12-06). Before, {MAX, NaN, -MAX} gave {MAX, -Infinity, -MAX}.
+   */
+  @Test
+  public void testOverflowingFillIsRejected() throws Exception {
+    double max = Double.MAX_VALUE;
+    assertRejected("series must be finite, got -Inf at index 1", new double[] { max, NAN, -max });
+    assertRejected("series must be finite, got Inf at index 2",
+        new double[] { 7, -max, NAN, max });
+    // x1 - x0 is finite, but multiplied by k - i0 = 2 it overflows before the division
+    assertRejected("series must be finite, got Inf at index 2",
+        new double[] { 0, NAN, NAN, NAN, 1.5e308 });
+    // and so does every entry point that imputes
+    double[] series = new double[40];
+    for (int i = 0; i < series.length; i++) {
+      series[i] = Math.sin(i);
+    }
+    series[20] = max;
+    series[21] = NAN;
+    series[22] = -max;
+    try {
+      new SAXProcessor().ts2saxViaWindow(series, 10, 4, new double[] { -0.67, 0, 0.67 },
+          NumerosityReductionStrategy.NONE, 0.01);
+      fail("accepted an overflowing fill");
+    }
+    catch (IllegalArgumentException e) {
+      assertEquals("series must be finite, got -Inf at index 21", e.getMessage());
+    }
+  }
+
   private static void assertRejected(String message, double[] series) {
     try {
       TSProcessor.interpolateNaN(series);

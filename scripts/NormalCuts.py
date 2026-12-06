@@ -1,14 +1,16 @@
 """Prints the SAX breakpoints of NormalAlphabet.java as Java source.
 
-The breakpoints for alphabet size a are the normal quantiles norm.ppf(k / a) for k = 1 .. a - 1,
-the doubles that saxpy's cuts_for_asize returns, written with 17 significant digits so that Java
-parses back to the same bits. Run with scipy installed:
+The breakpoints for alphabet size a are the normal quantiles Phi^-1(k / a) for k = 1 .. a - 1,
+each rounded correctly to the nearest double: mpmath computes them with 60 significant digits as
+sqrt(2) * erfinv(2k / a - 1), and float() rounds that to the nearest double. They are written with
+17 significant digits so that Java parses back to the same bits. jmotif-R and saxpy hard-code the
+same doubles. Run with mpmath installed:
 
-    python3 -I scripts/NormalCuts.py > cuts.txt
+    python3 scripts/NormalCuts.py > cuts.txt
 
 and paste the lines over the caseN arrays in NormalAlphabet.java. With --bits it prints the IEEE
 754 bit patterns instead, as Java long literals, for the table in TestNormalAlphabetCuts.
-Generated with scipy 1.18.0 and numpy 2.5.0.
+Generated with mpmath 1.4.1.
 
 With --distances it prints the MINDIST tables that NormalAlphabet computes from these cuts, one
 entry per line as "a i j value" (letters i and j counted from 0): 0 for equal or adjacent letters,
@@ -19,12 +21,14 @@ import struct
 import sys
 import textwrap
 
-import numpy as np
-from scipy.stats import norm
+import mpmath
+
+mpmath.mp.dps = 60
 
 
 def cuts(a_size):
-    return norm.ppf(np.arange(1, a_size) / a_size)
+    return [float(mpmath.sqrt(2) * mpmath.erfinv(2 * mpmath.mpf(k) / a_size - 1))
+            for k in range(1, a_size)]
 
 
 def literal(x):
@@ -37,7 +41,7 @@ def bits(x):
 
 def distance(c, i, j):
     lo, hi = min(i, j), max(i, j)
-    return 0.0 if hi - lo <= 1 else float(c[hi - 1] - c[lo])
+    return 0.0 if hi - lo <= 1 else c[hi - 1] - c[lo]
 
 
 for a in range(2, 21):
@@ -48,12 +52,12 @@ for a in range(2, 21):
                 print("%d %d %d %s" % (a, i, j, literal(distance(c, i, j))))
         continue
     if "--bits" in sys.argv:
-        body = ", ".join(bits(float(x)) for x in cuts(a))
+        body = ", ".join(bits(x) for x in cuts(a))
         head = "      /* %d */ { " % a
         print("\n".join(textwrap.wrap(body + " },", width=100, initial_indent=head,
                                        subsequent_indent="          ")))
         continue
-    body = ", ".join(literal(float(x)) for x in cuts(a))
+    body = ", ".join(literal(x) for x in cuts(a))
     head = "  private static final double[] case%d = { " % a
     lines = textwrap.wrap(body + " };", width=100, initial_indent=head,
                           subsequent_indent="      ", break_long_words=False)
