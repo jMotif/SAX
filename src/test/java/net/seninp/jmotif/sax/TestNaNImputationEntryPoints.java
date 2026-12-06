@@ -172,6 +172,46 @@ public class TestNaNImputationEntryPoints {
     }
   }
 
+  /**
+   * +Infinity and -Infinity are rejected at every entry point, before imputation, with the index
+   * of the first one (0-based). Before, they were kept: their windows z-normalized to zeros.
+   */
+  @Test
+  public void testInfiniteSeriesIsAnError() throws Exception {
+    double[][] bad = new double[4][];
+    String[] message = { "series must be finite, got Inf at index 7",
+        "series must be finite, got -Inf at index 3", "series must be finite, got Inf at index 7",
+        "series must be finite, got -Inf at index 0" };
+    bad[0] = filled();
+    bad[0][7] = Double.POSITIVE_INFINITY;
+    bad[1] = filled();
+    bad[1][3] = Double.NEGATIVE_INFINITY;
+    bad[1][9] = Double.POSITIVE_INFINITY; // the first one is named
+    // with NaN in the series too: the infinity is reported, not imputed around
+    bad[2] = withNaN();
+    bad[2][7] = Double.POSITIVE_INFINITY;
+    bad[3] = filled();
+    bad[3][0] = Double.NEGATIVE_INFINITY;
+    StringBuilder wrong = new StringBuilder();
+    for (Map.Entry<String, Call> e : entryPoints().entrySet()) {
+      for (int k = 0; k < bad.length; k++) {
+        try {
+          e.getValue().run(bad[k]);
+          wrong.append("\n  ").append(e.getKey()).append(" accepted series ").append(k);
+        }
+        catch (IllegalArgumentException ex) {
+          assertEquals(e.getKey() + " series " + k, message[k], ex.getMessage());
+        }
+        catch (Exception ex) { // NOPMD - any other exception is a wrong outcome, reported below
+          wrong.append("\n  ").append(e.getKey()).append(" threw ").append(ex);
+        }
+      }
+    }
+    if (wrong.length() > 0) {
+      fail("an infinite value not rejected with IllegalArgumentException:" + wrong);
+    }
+  }
+
   @Test
   public void testAllNaNSeriesIsAnError() throws Exception {
     double[] nan = new double[400];

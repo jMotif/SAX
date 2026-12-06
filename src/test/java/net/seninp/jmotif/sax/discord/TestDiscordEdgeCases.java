@@ -117,16 +117,34 @@ public class TestDiscordEdgeCases {
   }
 
   /**
-   * A NaN and a +Infinity in the series. The NaN is replaced by linear interpolation before
-   * the search (TSProcessor.interpolateNaN); the windows holding +Infinity have a NaN SD and
-   * z-normalize to zeros. Both searches must agree with no Double.MAX_VALUE distance.
+   * A NaN in the series. It is replaced by linear interpolation before the search
+   * (TSProcessor.interpolateNaN). Both searches must agree with no Double.MAX_VALUE distance.
+   * A +Infinity is rejected (ruling 24); before it was kept and its windows z-normalized to
+   * zeros.
    */
   @Test
-  public void testNaNAndInfinityInSeries() throws Exception {
+  public void testNaNInSeriesAndInfinityRejected() throws Exception {
     int w = 50;
     double[] s = randomWalk(300, 5);
+    double[] inf = s.clone();
+    inf[200] = Double.POSITIVE_INFINITY;
+    try {
+      BruteForceDiscordImplementation.series2BruteForceDiscords(inf, w, 3,
+          new LargeWindowAlgorithm(), THRESHOLD);
+      fail("brute force accepted +Infinity");
+    }
+    catch (IllegalArgumentException e) {
+      assertEquals("series must be finite, got Inf at index 200", e.getMessage());
+    }
+    try {
+      HOTSAXImplementation.series2Discords(inf, 3, w, 4, 4, NumerosityReductionStrategy.NONE,
+          THRESHOLD, new Random(1));
+      fail("HOT-SAX accepted +Infinity");
+    }
+    catch (IllegalArgumentException e) {
+      assertEquals("series must be finite, got Inf at index 200", e.getMessage());
+    }
     s[100] = Double.NaN;
-    s[200] = Double.POSITIVE_INFINITY;
     DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, w, 3,
         new LargeWindowAlgorithm(), THRESHOLD);
     DiscordRecords hs = HOTSAXImplementation.series2Discords(s, 3, w, 4, 4,
@@ -136,11 +154,23 @@ public class TestDiscordEdgeCases {
       assertTrue("brute force reported " + d.getNNDistance() + " at " + d.getPosition(),
           d.getNNDistance() < Double.MAX_VALUE);
     }
-    // the windows holding +Infinity are zeros, at distance sqrt(w) from window 145 (before the
-    // NaN was imputed, the windows holding it were zeros too, with the same result)
-    assertEquals(145, bf.get(0).getPosition());
-    assertEquals(Math.sqrt(w), bf.get(0).getNNDistance(), 1e-9);
-    assertSameDiscords("NaN at 100, +Infinity at 200", hs, bf);
+    assertSameDiscords("NaN at 100", hs, bf);
+  }
+
+  /**
+   * Asking HOT-SAX for every discord (SAXA2-2): the visit registry's capacity hint,
+   * windowSize * k, overflowed int and threw "Illegal initial capacity". Brute force returns its
+   * discords for the same k, and both agree.
+   */
+  @Test
+  public void testAllDiscordsRequested() throws Exception {
+    double[] s = randomWalk(300, 5);
+    DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, 10,
+        Integer.MAX_VALUE, new LargeWindowAlgorithm(), THRESHOLD);
+    DiscordRecords hs = HOTSAXImplementation.series2Discords(s, Integer.MAX_VALUE, 10, 4, 4,
+        NumerosityReductionStrategy.NONE, THRESHOLD, new Random(1));
+    assertTrue(hs.getSize() > 0);
+    assertSameDiscords("k = Integer.MAX_VALUE", hs, bf);
   }
 
   /** HOT-SAX's precomputed window statistics must equal TSProcessor's, bit for bit. */

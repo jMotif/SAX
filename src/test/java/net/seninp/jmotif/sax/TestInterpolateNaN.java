@@ -1,6 +1,5 @@
 package net.seninp.jmotif.sax;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.fail;
@@ -96,15 +95,32 @@ public class TestInterpolateNaN {
     assertBits("input", copy, s);
   }
 
-  /** Infinite values are not NaN: they stay, and serve as neighbours. */
+  /**
+   * Infinite values are rejected before imputing (ruling 24), with the 0-based index of the first
+   * one. Before, they stayed and served as neighbours: {Inf, NaN, 3} gave {Inf, NaN, 3}.
+   */
   @Test
-  public void testInfinityIsKept() {
+  public void testInfinityIsRejected() {
     double inf = Double.POSITIVE_INFINITY;
-    double[] r = TSProcessor.interpolateNaN(new double[] { 1, inf, NAN, 3, -inf });
-    assertArrayEquals(new double[] { 1, inf, NAN, 3, -inf }, r, 0D);
-    // the NaN between +Infinity and 3 is inf + (3 - inf) * 1 / 2 = inf + -inf = NaN, by the
-    // expression; leading NaN next to -Infinity take it
-    assertBits("leading -Infinity", new double[] { -inf, -inf, 0 },
-        TSProcessor.interpolateNaN(new double[] { NAN, -inf, 0 }));
+    assertRejected("series must be finite, got Inf at index 0", new double[] { inf, NAN, 3 });
+    assertRejected("series must be finite, got -Inf at index 3",
+        new double[] { 1, NAN, 2, -inf, inf });
+    assertRejected("series must be finite, got Inf at index 1", new double[] { NAN, inf, 0 });
+    assertRejected("series must be finite, got -Inf at index 0", new double[] { -inf });
+    // the check comes before the all-NaN check, and NaN alone passes it
+    assertRejected("series must be finite, got Inf at index 2", new double[] { NAN, NAN, inf });
+    double[] max = TSProcessor.interpolateNaN(new double[] { Double.MAX_VALUE, 1, NAN, 3 });
+    assertEquals(2D, max[2], 0D);
+    TSProcessor.interpolateNaN(new double[] { 1, NAN, Double.MAX_VALUE, -Double.MAX_VALUE });
+  }
+
+  private static void assertRejected(String message, double[] series) {
+    try {
+      TSProcessor.interpolateNaN(series);
+      fail("accepted " + java.util.Arrays.toString(series));
+    }
+    catch (IllegalArgumentException e) {
+      assertEquals(message, e.getMessage());
+    }
   }
 }

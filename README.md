@@ -134,7 +134,7 @@ The output matches the command-line example above (`0, aabc`, `8, aacc`, `14, ab
 
 The z-normalization threshold must be finite and greater than 0: a window whose standard deviation is below it z-normalizes to zeros (the middle letters). Every method that takes a threshold throws `IllegalArgumentException` for 0, a negative value, NaN or infinity.
 
-The `SAXProcessor` conversions, the discord and motif searches and `ParallelSAXImplementation.process` first replace the NaN values of their input series by linear interpolation (`TSProcessor.interpolateNaN`): a run of NaN gets a straight line between its neighbours, and NaN at either end take the nearest valid value. A series of NaN only throws `IllegalArgumentException`. The `TSProcessor` helpers (`znorm`, `paa` and the others) and `SAXWorker` do not impute: `znorm` turns a window that holds a NaN into zeros, and `paa` gives NaN for a segment that holds one. Call `TSProcessor.interpolateNaN` first when you use them directly. Brute-force and HOT-SAX discord search report no discord whose nearest-neighbour distance is below `DiscordRecords.DISCORD_TOLERANCE` (1e-9): such a distance means the pattern repeats.
+The `SAXProcessor` conversions, the discord and motif searches and `ParallelSAXImplementation.process` first replace the NaN values of their input series by linear interpolation (`TSProcessor.interpolateNaN`): a run of NaN gets a straight line between its neighbours, and NaN at either end take the nearest valid value. A series of NaN only throws `IllegalArgumentException`, and so does a series that holds `+Infinity` or `-Infinity`, before any imputation; the message names the first one and its 0-based index (`series must be finite, got Inf at index 20`). The command-line tools print it as an `Error:` line. The `TSProcessor` helpers (`znorm`, `paa` and the others) and `SAXWorker` do not impute: `znorm` turns a window that holds a NaN into zeros, and `paa` gives NaN for a segment that holds one. Call `TSProcessor.interpolateNaN` first when you use them directly. Brute-force and HOT-SAX discord search report no discord whose nearest-neighbour distance is below `DiscordRecords.DISCORD_TOLERANCE` (1e-9): such a distance means the pattern repeats.
 
 ### Multi-threaded discretization via a sliding window
 
@@ -270,9 +270,10 @@ Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the 
 * z-normalization uses the population standard deviation (divide by `n`);
 * PAA uses fractional segment boundaries;
 * a value exactly on a breakpoint maps to the symbol above the cut;
-* discord search compares z-normalized subsequences and breaks distance ties by the lowest index.
+* discord search compares z-normalized subsequences and breaks distance ties by the lowest index;
+* the breakpoints are the normal quantiles that scipy's `norm.ppf` gives, as saxpy computes them (`NormalAlphabet` holds them as 17-digit literals from [scripts/NormalCuts.py](scripts/NormalCuts.py); releases up to 2.0.3 rounded the cuts for alphabet sizes 3 and 4 to 7 digits, so a letter can differ in rare windows).
 
-Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R has the same fix; it was submitted to CRAN on 2026-12-03, and until CRAN accepts it, `install.packages("jmotif")` installs 1.3.2, which skips the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
+Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R, on CRAN since 2026-12-04, has the same fix; 1.3.2 and earlier skip the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
 
 ## What's new
 

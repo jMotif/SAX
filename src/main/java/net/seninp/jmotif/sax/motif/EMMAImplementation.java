@@ -31,8 +31,11 @@ public class EMMAImplementation {
   private static EuclideanDistance ed = new EuclideanDistance();
 
   /**
-   * Finds 1-Motif
-   * 
+   * Finds 1-Motif: the window with the most non-trivial matches within {@code range}. A tie in
+   * the number of matches goes to the lower variance of the match distances, and a tie in both
+   * to the lowest position, so the result does not depend on the order in which buckets are
+   * visited.
+   *
    * @param series the input time series.
    * @param motifSize the motif size.
    * @param range the similarity range cut off.
@@ -41,19 +44,32 @@ public class EMMAImplementation {
    * @param znormThreshold z-normalization threshold, finite and greater than 0.
    * @return motif's positions.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
-   * every value of the series is NaN (NaN values are imputed first, by
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
+   * series holds +Infinity or -Infinity, or if every value of the series is NaN
+   * (NaN values are imputed first, by
    * {@link TSProcessor#interpolateNaN(double[])}).
    */
   public static MotifRecord series2EMMAMotifs(double[] series, int motifSize, double range,
       int paaSize, int alphabetSize, double znormThreshold) throws Exception {
+    // at most one bucket per window; the capacity hint only avoids rehashing
+    int windowsNum = Math.max(0, series.length - motifSize + 1);
+    return series2EMMAMotifs(series, motifSize, range, paaSize, alphabetSize, znormThreshold,
+        (int) Math.min(Integer.MAX_VALUE / 2, windowsNum / 0.75D + 1));
+  }
+
+  /**
+   * As {@link #series2EMMAMotifs(double[], int, double, int, int, double)}, with the bucket map's
+   * initial capacity given, so that tests can check that the result does not depend on it.
+   */
+  static MotifRecord series2EMMAMotifs(double[] series, int motifSize, double range,
+      int paaSize, int alphabetSize, double znormThreshold, int bucketCapacity) throws Exception {
 
     TSProcessor.checkNormalizationThreshold(znormThreshold);
     series = TSProcessor.interpolateNaN(series);
     MotifRecord res = new MotifRecord(-1, new ArrayList<Integer>());
 
     HashMap<String, ArrayList<Integer>> buckets = new HashMap<String, ArrayList<Integer>>(
-        (int) Math.pow(paaSize, alphabetSize));
+        bucketCapacity);
 
     for (int i = 0; i <= (series.length - motifSize); i++) {
       String sax = String.valueOf(tp.ts2String(
@@ -151,7 +167,12 @@ public class EMMAImplementation {
         double varA = tp.var(distancesA);
         double varB = tp.var(distancesB);
 
-        if (varB < varA) {
+        // a tie in both goes to the lowest position, not to the bucket visited first: equal-sized
+        // buckets come in the hash map's iteration order, which depends on its capacity. With one
+        // match both variances are NaN (the sample variance of one value); Double.compare
+        // counts them equal.
+        if (varB < varA
+            || (Double.compare(varB, varA) == 0 && tmpRes.getLocation() < res.getLocation())) {
           LOGGER.debug("updated current best motif to {}", tmpRes);
           res = tmpRes;
         }
@@ -233,7 +254,10 @@ public class EMMAImplementation {
       else if (tmpCounter == maxCount) {
         double v = matchDistanceVariance(series, neighborhood.get(i), occurrences, motifSize,
             znormThreshold);
-        if (v < bestVar) {
+        // equal variance (NaN for every seed with one match): the lowest position, whatever the
+        // neighborhood order
+        if (v < bestVar
+            || (Double.compare(v, bestVar) == 0 && neighborhood.get(i) < res.getLocation())) {
           bestVar = v;
           res = new MotifRecord(neighborhood.get(i), occurrences);
         }

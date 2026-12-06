@@ -87,6 +87,44 @@ history kept in the README.
   was its index). The product is now computed in `long`. **Results change** only where it
   overflowed: the largest index is PAA size - 1, so positions change only where the series
   length times (PAA size - 1) exceeds 2^31 - 1; other inputs give the same positions.
+- **HOT-SAX with a large discord count (SAXA2-2):** `HOTSAXImplementation.series2Discords`
+  sized its visit registry as `windowSize * discordsNumToReport` in `int`. Asking for every
+  discord overflowed: `k = Integer.MAX_VALUE` at w = 10 threw `IllegalArgumentException:
+  Illegal initial capacity: -10`, and `k = 300,000,000` gave `-1294967296`. The product came
+  with 0.9.0 (9cb8747, 2015-09-22), but up to 1.0.1 a count of 20 or more was replaced by 10;
+  every release from 1.0.2 (a6be944, 2015-10-09, which removed that cap) to 2.0.3 throws. The
+  registry's size hint is now at most the series length. On a 300-point random walk at w = 10,
+  PAA 4, alphabet 4, both counts now return the 24 discords there are, as brute force does. A
+  negative count still throws the capacity error, as before.
+- **EMMA ran out of memory at larger PAA and alphabet sizes (SAXA2-1):** `series2EMMAMotifs`
+  sized its bucket map as `(int) Math.pow(paaSize, alphabetSize)`. Each window adds at most one
+  bucket, and the exponent was swapped besides (the number of words is `alphabetSize^paaSize`).
+  At PAA 8 and alphabet 10 the hint was 8^10 = 1.07e9, so the map allocated a 2^30-slot table
+  on the first word; at PAA 7 and alphabet 13, or PAA 4 and alphabet 20, the hint was capped at
+  `Integer.MAX_VALUE` with the same table. On a 300-point series with `-Xmx2g`, PAA 4 and 6 with
+  alphabet 10 returned and PAA 8 threw `OutOfMemoryError`, in 1.1.3, the first release with
+  EMMA (the hint came with f38e10c, 2018-01-07), and in 2.0.3. The map is now sized from the
+  number of windows (ruling of 2026-12-05). Results change only in ties between single
+  matches, which the next entry settles.
+- **EMMA breaks ties between single matches by the lowest position (ruling of 2026-12-06):**
+  when no window has more than one match within the range, every candidate ties on the count
+  and on the variance of its match distances (NaN for one distance, so the variance test never
+  chose). EMMA kept the first candidate it met, and it meets equal-sized buckets in the hash
+  map's iteration order, which depends on the map's capacity. A tie in count and variance now
+  goes to the lowest position, so the motif is the lowest window that has a match, with that
+  match, whatever the capacity. **Results change** where such a tie was settled otherwise.
+  A comparison with master before these two changes ran 2,940 calls on valid input: the
+  `SAXProcessor` conversions, approximation distances and shingles, `ParallelSAXImplementation`,
+  HOT-SAX, brute-force discords and motifs, and EMMA, on four test series and six random walks
+  at seven settings (PAA 3 to 8, alphabet 3 to 20), plus EMMA on 30 random walks at ten PAA and
+  alphabet pairs, two windows and three ranges. Master ran with `-Xmx12g`, so that PAA 8 with
+  alphabet 10 completed. All results were byte-identical except the `DiscordRecords` values
+  changed on purpose (below) and 45 of the 1,940 EMMA calls. Those 45 are single-match ties:
+  of the 93 EMMA results with one match, 48 were already the lowest window with a match and
+  45 were a higher pair; all 93 now equal a brute-force search for the lowest window with a
+  match. For example, on `ecg0606_1.csv` (first 600 points) with w = 120, PAA 4, alphabet 20
+  and range 1.0, the motif was window 51 with its match at 199, and is now window 11 with
+  456. No EMMA result with two or more matches changed.
 
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the
@@ -183,7 +221,8 @@ history kept in the README.
   `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)` at each `k`, evaluated in that order in
   double precision; NaN before the first valid value take that value, and NaN after the last
   valid value take that one. jmotif-R and saxpy use the same expression. The caller's array is
-  not modified, and infinite values are kept. A series of NaN only now throws
+  not modified. Infinite values are rejected first (see "Infinite values in a series are
+  rejected" below). A series of NaN only now throws
   `IllegalArgumentException` (`unable to impute NaN: all 20 values of the series are NaN`). The
   methods: `SAXProcessor.ts2string`, `ts2saxByChunking`, `ts2saxViaWindow`,
   `ts2saxViaWindowGlobalZNorm`, `ts2saxViaWindowSkipping`, `approximationDistancePAA`,
@@ -235,6 +274,45 @@ history kept in the README.
   take an argument that starts with `@` literally: JCommander no longer replaces `@file` by the
   arguments in that file. In 2.0.3 `SAXCLIConverter @args.txt` read its options from `args.txt`
   and converted; it now prints `Error: unexpected argument: @args.txt` and exits -10.
+- **Infinite values in a series are rejected (ruling of 2026-12-05):** the methods listed in
+  "NaN values are imputed" above, and `TSProcessor.interpolateNaN` itself, now throw
+  `IllegalArgumentException` for a series that holds `+Infinity` or `-Infinity`, before
+  imputing. The message names the first one and its 0-based index: `series must be finite, got
+  Inf at index 20` (or `-Inf`). The new `TSProcessor.checkFinite` does the check. The three
+  command-line tools print the message as one `Error:` line with the usage, exit -10 (246 on
+  Linux) and write nothing; there the index counts the values read, so a line the reader skips
+  (a value that does not parse, such as `inf`) is not counted. Releases accepted infinite
+  values. For `x[i] = i + 2 * Math.sin(i)`, i = 0 to 39, with `x[20] = +Infinity`, w = 10,
+  PAA 4, alphabet 4, the windows that hold it (11 to 20) gave `aaaa` in every release from
+  0.9.0 to 2.0.3 (older releases have another API and were not run) and `cccc` (zeros) on
+  master before this change; a NaN next to an infinity stayed NaN after
+  imputation (`{Inf, NaN, 3}` gave `{Inf, NaN, 3}`). **Callers that pass infinite values now
+  get an exception;** replace them first, for example with NaN, which is imputed.
+- **Breakpoints are exact normal quantiles (ruling of 2026-12-05):** `NormalAlphabet.getCuts(a)`
+  now returns `norm.ppf(k / a)`, k = 1 to a - 1, as scipy computes it (the doubles saxpy uses),
+  written as 17-significant-digit literals. `scripts/NormalCuts.py` generates them and
+  `TestNormalAlphabetCuts` pins their bits. Every release from 0.1.0 to 2.0.3 has the same
+  cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`, `±0.6744898`, up to 5.0e-8
+  from the quantile) and 15 digits for sizes 5 to 20 (up to 4.9e-15); 164 of the 190 values
+  change. The MINDIST tables (`getDistanceMatrix`) keep their 6-digit values. **Results
+  change** in rare windows: a letter changes where a PAA value lies between the old and the
+  new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
+  has a PAA value of 0.6744897630426008, above the new cut 0.67448975019608171 and below the
+  old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
+  windows of the repository's test series (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) found
+  3 such letters, all at alphabet 4 in `300_signal1.txt`. The 60 command-line runs and the
+  2,940 API calls of the comparison in the EMMA tie entry above gave the same words as before.
+- **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
+  are kept largest distance first, and `getMinDistance()` returned the first one's distance,
+  the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
+  1.0 (position 10), 5.0 (20) and 3.0 (30), `getMinDistance()` gave 5.0 and `getTopHits(1)`
+  the record at 10, in every release from 0.1.0 to 2.0.3 (the code dates from the first commit,
+  83eee75, 2015-02-23). `getMinDistance()` now returns the smallest distance (1.0) and
+  `getTopHits(n)` the `n` largest, largest first (`getTopHits(2)`: 20, then 30). A count at or
+  above the size still returns every record. **Callers outside this library that use either
+  method get different values;** no caller in GI, GrammarViz, sax-vsm or jmotif-conformance
+  uses them. To keep the old values, take the distance of `get(0)` for the largest, or the
+  last `n` records of the iteration for the `n` smallest.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

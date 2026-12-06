@@ -75,8 +75,8 @@ public class HOTSAXImplementation {
    * @param rnd the random source for the random-search visit order.
    * @return The set of discords found within the time series.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
-   * every value of the series is NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
+   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,
@@ -129,7 +129,10 @@ public class HOTSAXImplementation {
     DiscordRecords discords = new DiscordRecords();
 
     // visit registry
-    HashSet<Integer> visitRegistry = new HashSet<Integer>(windowSize * discordCollectionSize);
+    // (a capacity hint: the product overflowed int when many discords were asked for, and the
+    // registry holds each position once)
+    HashSet<Integer> visitRegistry = new HashSet<Integer>(
+        (int) Math.min((long) windowSize * discordCollectionSize, series.length));
 
     // per-window mean and standard deviation, computed once for the whole search
     WindowStats stats = new WindowStats(series, windowSize);

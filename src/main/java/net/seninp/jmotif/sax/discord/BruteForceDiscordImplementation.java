@@ -35,8 +35,8 @@ public class BruteForceDiscordImplementation {
    * {@link DiscordRecords#DISCORD_TOLERANCE}. NaN values in the series are replaced first, by
    * {@link TSProcessor#interpolateNaN(double[])}.
    * @throws SAXException if the window is longer than the series (as HOT-SAX).
-   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
-   * every value of the series is NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
+   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,

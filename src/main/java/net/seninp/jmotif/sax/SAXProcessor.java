@@ -17,7 +17,8 @@ import net.seninp.jmotif.sax.datastructure.SAXRecords;
  * <p>
  * Every method that takes a time series replaces its NaN values first, with
  * {@link TSProcessor#interpolateNaN(double[])}, and throws IllegalArgumentException for a series
- * of NaN only. The caller's array is not modified.
+ * of NaN only or a series that holds +Infinity or -Infinity
+ * ({@link TSProcessor#checkFinite(double[])}). The caller's array is not modified.
  * 
  * @author Pavel Senin
  * 
