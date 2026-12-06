@@ -104,19 +104,27 @@ history kept in the README.
   `Integer.MAX_VALUE` with the same table. On a 300-point series with `-Xmx2g`, PAA 4 and 6 with
   alphabet 10 returned and PAA 8 threw `OutOfMemoryError`, in 1.1.3, the first release with
   EMMA (the hint came with f38e10c, 2018-01-07), and in 2.0.3. The map is now sized from the
-  number of windows (ruling of 2026-12-05). **Results change** in rare ties: EMMA visits
-  buckets of equal size in the map's iteration order, which depends on the table size, and a
-  motif with a single match keeps the first seed it meets (count and variance tie). A
-  comparison with master before this change ran 2,940 calls on valid input: the
+  number of windows (ruling of 2026-12-05). Results change only in ties between single
+  matches, which the next entry settles.
+- **EMMA breaks ties between single matches by the lowest position (ruling of 2026-12-06):**
+  when no window has more than one match within the range, every candidate ties on the count
+  and on the variance of its match distances (NaN for one distance, so the variance test never
+  chose). EMMA kept the first candidate it met, and it meets equal-sized buckets in the hash
+  map's iteration order, which depends on the map's capacity. A tie in count and variance now
+  goes to the lowest position, so the motif is the lowest window that has a match, with that
+  match, whatever the capacity. **Results change** where such a tie was settled otherwise.
+  A comparison with master before these two changes ran 2,940 calls on valid input: the
   `SAXProcessor` conversions, approximation distances and shingles, `ParallelSAXImplementation`,
   HOT-SAX, brute-force discords and motifs, and EMMA, on four test series and six random walks
   at seven settings (PAA 3 to 8, alphabet 3 to 20), plus EMMA on 30 random walks at ten PAA and
   alphabet pairs, two windows and three ranges. Master ran with `-Xmx12g`, so that PAA 8 with
   alphabet 10 completed. All results were byte-identical except the `DiscordRecords` values
-  changed on purpose (below) and 6 of the 1,940 EMMA calls. Those 6 had one match and
-  `paaSize^alphabetSize` above the number of windows; the motif moved to another pair (for
-  example `ecg0606_1.csv`, w = 120, PAA 4, alphabet 20, range 1.0: location 51 with the
-  match at 199 before, 23 with 468 now).
+  changed on purpose (below) and 45 of the 1,940 EMMA calls. Those 45 are single-match ties:
+  of the 93 EMMA results with one match, 48 were already the lowest window with a match and
+  45 were a higher pair; all 93 now equal a brute-force search for the lowest window with a
+  match. For example, on `ecg0606_1.csv` (first 600 points) with w = 120, PAA 4, alphabet 20
+  and range 1.0, the motif was window 51 with its match at 199, and is now window 11 with
+  456. No EMMA result with two or more matches changed.
 
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the
@@ -293,7 +301,7 @@ history kept in the README.
   old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
   windows of the repository's test series (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) found
   3 such letters, all at alphabet 4 in `300_signal1.txt`. The 60 command-line runs and the
-  2,940 API calls of the comparison in the EMMA entry above gave the same words as before.
+  2,940 API calls of the comparison in the EMMA tie entry above gave the same words as before.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
