@@ -7,6 +7,8 @@ history kept in the README.
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-06
+
 ### Results change
 - **Standard deviation:** `TSProcessor.stDev` and HOT-SAX use a corrected two-pass formula. A
   flat window whose SD came out NaN (a constant 7.7 at most lengths, for example), or a
@@ -17,8 +19,8 @@ history kept in the README.
   windows change, almost always downward (#47).
 - **Breakpoints:** `NormalAlphabet.getCuts` returns the correctly rounded normal quantiles. A
   letter changes where a PAA value lies between an old and a new cut: 3 letters in 1.7
-  million windows searched. The master branches of jmotif-R and saxpy as of 2026-12-06
-  (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same doubles (#53, #55).
+  million windows searched. jmotif-R 1.4.0 and saxpy 2.2.0 (to be released) hard-code the same
+  doubles (#53, #55).
 - **Central lines and MINDIST tables:** `getCentralCuts` returns the correctly rounded
   quantiles, so `approximationDistanceAlphabet` moves by about 1e-15. `getDistanceMatrix` is
   computed from the cuts (jmotif-R's `sax_distance_matrix` holds the squares of the same
@@ -97,7 +99,8 @@ history kept in the README.
   (`-Psingle`) drops jfreechart: 0.28 MB and 218 entries, was 1.95 MB and 1,008 (#51, #54).
 - **Javadoc:** `mvn javadoc:javadoc` passes, the release build fails on doclint errors, and
   the `SAXProcessor` entry points document zero windows and their exceptions (#50, #52, #54).
-- **Version:** master is `2.0.4-SNAPSHOT`; it carried the released `2.0.3` (#45).
+- **Version:** 2.1.0. Between 2.0.3 and this release master was `2.0.4-SNAPSHOT`; before, it
+  carried the released `2.0.3` (#45).
 
 Audit evidence, with numbers and reproductions: <https://github.com/jMotif/SAX/blob/master/notes/audit-2026-12.md>
 

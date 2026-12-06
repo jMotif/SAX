@@ -16,15 +16,15 @@ From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/pack
 <dependency>
   <groupId>net.seninp</groupId>
   <artifactId>jmotif-sax</artifactId>
-  <version>2.0.3</version>
+  <version>2.1.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("net.seninp:jmotif-sax:2.0.3")`
+Gradle: `implementation("net.seninp:jmotif-sax:2.1.0")`
 
 Requires Java 21 or newer.
 
-After 2.0.3 the dependency no longer brings [JCommander](https://jcommander.org/), which only the
+From 2.1.0 the dependency no longer brings [JCommander](https://jcommander.org/), which only the
 command-line tools (`SAXCLIConverter`, `TSBitmapPrinter`, `UCRdataBitmapPrinter`) use. To run them
 from your own classpath, add `com.beust:jcommander:1.82` to it. The executable jar (see Building)
 includes JCommander.
@@ -270,26 +270,33 @@ The motif and discord searches above work with a fixed window length. [GrammarVi
 
 ## Cross-implementation alignment
 
-Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the same HOT-SAX and brute-force discords, to floating-point precision. The shared conventions:
+jmotif-sax 2.1.0, jmotif-R 1.4.0 and saxpy 2.2.0 (the last two to be released) return the same SAX words and the same HOT-SAX and brute-force discords, to floating-point precision. Earlier releases can differ: jmotif 1.3.3 for R, on CRAN, still rounds the cuts for alphabet sizes 3 and 4 to 7 digits, as jmotif-sax did up to 2.0.3. The shared conventions:
 
 * z-normalization uses the population standard deviation (divide by `n`);
 * PAA uses fractional segment boundaries;
 * a value exactly on a breakpoint maps to the symbol above the cut;
 * discord search compares z-normalized subsequences and breaks distance ties by the lowest index;
-* the breakpoints are the normal quantiles, each the double nearest the exact value; this library and the master branches of jmotif-R and saxpy as of 2026-12-06 (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same doubles (`NormalAlphabet` holds them as 17-digit literals from [scripts/NormalCuts.py](scripts/NormalCuts.py), which computes them with mpmath; releases up to 2.0.3 rounded the cuts for alphabet sizes 3 and 4 to 7 digits, so a letter can differ in rare windows).
+* the breakpoints are the normal quantiles, each the double nearest the exact value; this library, jmotif-R 1.4.0 and saxpy 2.2.0 (to be released) hard-code the same doubles (`NormalAlphabet` holds them as 17-digit literals from [scripts/NormalCuts.py](scripts/NormalCuts.py), which computes them with mpmath; releases up to 2.0.3 rounded the cuts for alphabet sizes 3 and 4 to 7 digits, so a letter can differ in rare windows).
 
 Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R, on CRAN since 2026-12-04, has the same fix; 1.3.2 and earlier skip the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
 
 ## What's new
 
-2.0.3 (2026-12-03), no public API changes:
+2.1.0 (2026-12-06). Some results change, more inputs are errors, and a few methods behave differently; [CHANGELOG.md](CHANGELOG.md) has the details:
 
-* HOT-SAX and brute-force discord search consider the last window (start `n - w`), which was skipped both as a candidate and as a nearest neighbor; brute-force self-match exclusion is `|i - j| < w`, as in HOT-SAX, jmotif-R and saxpy. Results match saxpy's exact brute force on 300 random-walk cases.
-* HOT-SAX is about 3× faster: per-window mean and standard deviation are computed once, with the same arithmetic, so discords, NN distances and distance-call counts are unchanged.
+* the breakpoints and central lines are the correctly rounded normal quantiles, and the MINDIST tables are computed from the breakpoints; jmotif-R 1.4.0 and saxpy 2.2.0 (to be released) hold the same breakpoints. A letter changes where a PAA value lies between an old and a new cut;
+* NaN values are imputed by linear interpolation, a flat window z-normalizes to zeros, and the discord searches stop before a discord with a nearest-neighbour distance below `DISCORD_TOLERANCE` (1e-9);
+* a threshold that is not finite and > 0, an infinite value, and in the discord searches a window below 1 or longer than the series or a discord count below 1 throw `IllegalArgumentException`;
+* the command-line tools print one `Error:` line and exit -10 for a bad option, a bad value in the data or a file they cannot use, and the bitmap printers refuse alphabet size ^ shingle size above 2^24;
+* `DiscordRecords.getMinDistance()` and `getTopHits(n)` return the smallest distance and the `n` largest, and jcommander is an optional dependency.
 
 [CHANGELOG.md](CHANGELOG.md) lists every release, with dates, and the unreleased changes on master.
 
 ### Earlier releases
+
+`2.0.3` (2026-12-03), no public API changes
+  * HOT-SAX and brute-force discord search consider the last window (start `n - w`), which was skipped both as a candidate and as a nearest neighbor; brute-force self-match exclusion is `|i - j| < w`, as in HOT-SAX, jmotif-R and saxpy. Results match saxpy's exact brute force on 300 random-walk cases.
+  * HOT-SAX is about 3× faster: per-window mean and standard deviation are computed once, with the same arithmetic, so discords, NN distances and distance-call counts are unchanged.
 
 `2.0.2` (2026-07-22)
   * a PMD and SpotBugs static-analysis gate (`-Pquality`), and fixes for the resource leaks it found
