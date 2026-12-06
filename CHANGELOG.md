@@ -380,9 +380,9 @@ history kept in the README.
   `300_signal1.txt` and four seeded random walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2
   to 20), 532 values changed. In 2,280 runs on 15 UCR training sets and 15 random walks, 2,030
   changed, by up to 1.44e-15. The largest was on the first 1,200 values of the `Adiac_TRAIN`
-  rows read in order, at w 20, PAA 3 and alphabet 8: 0.2035163282134665 on master before this
-  change, 0.20351632821346505 now (2.0.3 gives 0.20351632821346655). GI's rule pruning calls this
-  method, and GrammarViz's parameter sampler reaches it through GI.
+  rows read in order (class labels dropped), at w 20, PAA 3 and alphabet 8: 0.2035163282134665
+  on master before this change, 0.20351632821346505 now (2.0.3 gives 0.20351632821346655). GI's
+  rule pruning calls this method, and GrammarViz's parameter sampler reaches it through GI.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
