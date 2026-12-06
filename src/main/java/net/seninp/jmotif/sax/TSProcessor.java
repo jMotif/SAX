@@ -295,6 +295,23 @@ public class TSProcessor {
   }
 
   /**
+   * Checks a raw series for infinite values. NaN passes: {@link #interpolateNaN(double[])}
+   * replaces it. Every entry point that takes a raw series calls this before imputing.
+   *
+   * @param series the series to check.
+   * @throws IllegalArgumentException with the message {@code series must be finite, got Inf at
+   * index N} (or {@code -Inf}), N counted from 0, for the first infinite value.
+   */
+  public static void checkFinite(double[] series) {
+    for (int i = 0; i < series.length; i++) {
+      if (Double.isInfinite(series[i])) {
+        throw new IllegalArgumentException("series must be finite, got "
+            + (series[i] > 0 ? "Inf" : "-Inf") + " at index " + i);
+      }
+    }
+  }
+
+  /**
    * Replaces NaN values by linear interpolation. The SAX conversions, discord searches and motif
    * searches call it on their input series before any other work.
    * <ul>
@@ -305,14 +322,16 @@ public class TSProcessor {
    * <li>NaN before the first valid value take that value; NaN after the last valid value take
    * that value.</li>
    * </ul>
-   * Infinite values are not NaN: they are kept, and used as neighbours.
+   * Infinite values are rejected first, by {@link #checkFinite(double[])}.
    *
    * @param series the series; it is not modified.
    * @return a new array with every NaN replaced; a copy of the series if it has none, an empty
    * array for an empty series.
-   * @throws IllegalArgumentException if every value of a non-empty series is NaN.
+   * @throws IllegalArgumentException if the series holds +Infinity or -Infinity, or if every value
+   * of a non-empty series is NaN.
    */
   public static double[] interpolateNaN(double[] series) {
+    checkFinite(series);
     double[] res = series.clone();
     int n = res.length;
     int first = 0;

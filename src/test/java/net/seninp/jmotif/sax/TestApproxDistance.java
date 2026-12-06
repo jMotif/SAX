@@ -102,21 +102,34 @@ public class TestApproxDistance {
   }
 
   /**
-   * A window holding an infinite value has a NaN SD, which counts as below the threshold: znorm
-   * returns zeros and the window adds 0. Before the fix the raw window made the result NaN. A NaN
-   * is now imputed first, which here gives {0, 1, 1, 1, 0}: the two windows {1, 1} are flat, and
-   * the result is the same.
+   * A NaN is imputed first, which here gives {0, 1, 1, 1, 0}: windows {0,1} and {1,0} are at
+   * distance 1 and the two windows {1, 1} are flat, adding 0. An infinite value is rejected (it
+   * made the SD NaN, so the window counted as zeros, until the ruling of 2026-12-05).
    */
   @Test
-  public void testNonFiniteWindowUsesZnormZeros() throws Exception {
+  public void testNaNWindowIsImputedAndInfinityRejected() throws Exception {
     double t = 0.01;
-    for (double bad : new double[] { Double.NaN, Double.POSITIVE_INFINITY,
-        Double.NEGATIVE_INFINITY }) {
-      // windows {0,1}, {1,bad}, {bad,1}, {1,0}: two of four at distance 1
+    double[] nan = { 0., 1., Double.NaN, 1., 0. };
+    assertEquals("PAA", 2. / 4., sp.approximationDistancePAA(nan, 2, 1, t), 1e-12);
+    assertEquals("alphabet", 2. * (1. - C3) / 4.,
+        sp.approximationDistanceAlphabet(nan, 2, 2, 3, t), 1e-12);
+    for (double bad : new double[] { Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY }) {
       double[] ts = { 0., 1., bad, 1., 0. };
-      assertEquals("PAA, " + bad, 2. / 4., sp.approximationDistancePAA(ts, 2, 1, t), 1e-12);
-      assertEquals("alphabet, " + bad, 2. * (1. - C3) / 4.,
-          sp.approximationDistanceAlphabet(ts, 2, 2, 3, t), 1e-12);
+      String message = "series must be finite, got " + (bad > 0 ? "Inf" : "-Inf") + " at index 2";
+      try {
+        sp.approximationDistancePAA(ts, 2, 1, t);
+        fail("PAA accepted " + bad);
+      }
+      catch (IllegalArgumentException e) {
+        assertEquals(message, e.getMessage());
+      }
+      try {
+        sp.approximationDistanceAlphabet(ts, 2, 2, 3, t);
+        fail("alphabet accepted " + bad);
+      }
+      catch (IllegalArgumentException e) {
+        assertEquals(message, e.getMessage());
+      }
     }
   }
 

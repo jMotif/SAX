@@ -340,6 +340,45 @@ public class TestCLIBadInput {
     }
   }
 
+  /** A 200-point series as one value per line, or as a UCR row, with value {@code bad} at 5. */
+  private static String seriesText(boolean ucr, String bad) {
+    StringBuilder sb = new StringBuilder();
+    if (ucr) {
+      sb.append("1");
+    }
+    for (int i = 0; i < 200; i++) {
+      String v = 5 == i ? bad : String.valueOf(Math.sin(i / 7.0));
+      sb.append(ucr ? " " : "").append(v).append(ucr ? "" : "\n");
+    }
+    return sb.append(ucr ? "\n" : "").toString();
+  }
+
+  @Test
+  public void testInfiniteSeriesIsAnErrorLine() throws Exception {
+    // before, an infinite value was kept; its windows z-normalized to zeros (middle letters)
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      for (String bad : new String[] { "Infinity", "-Infinity" }) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        boolean ucr = UCRdataBitmapPrinter.class == main;
+        Path data = dir.resolve(ucr ? "inf_TRAIN" : "inf.txt");
+        Files.writeString(data, seriesText(ucr, bad));
+        List<String> args = new ArrayList<String>(Arrays.asList("-d", data.toString(), "-o",
+            out.getPath(), "-w", "30", "-p", "4", "-a", "4"));
+        if (SAXCLIConverter.class != main) {
+          args.addAll(Arrays.asList("-b", dir.resolve("chart.png").toString()));
+        }
+        Run run = run(dir, main, args.toArray(new String[args.size()]));
+        String what = main.getSimpleName() + " with " + bad + " in the data";
+        assertUsageError(what, run, "series must be finite, got "
+            + ("Infinity".equals(bad) ? "Inf" : "-Inf") + " at index 5");
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertFalse(what + " wrote output", out.exists());
+      }
+    }
+  }
+
   @Test
   public void testBitmapPrintersNeedData() throws Exception {
     // before, a missing --data_in ended in a NullPointerException stack trace

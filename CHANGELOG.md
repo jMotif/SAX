@@ -183,7 +183,8 @@ history kept in the README.
   `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)` at each `k`, evaluated in that order in
   double precision; NaN before the first valid value take that value, and NaN after the last
   valid value take that one. jmotif-R and saxpy use the same expression. The caller's array is
-  not modified, and infinite values are kept. A series of NaN only now throws
+  not modified. Infinite values are rejected first (see "Infinite values in a series are
+  rejected" below). A series of NaN only now throws
   `IllegalArgumentException` (`unable to impute NaN: all 20 values of the series are NaN`). The
   methods: `SAXProcessor.ts2string`, `ts2saxByChunking`, `ts2saxViaWindow`,
   `ts2saxViaWindowGlobalZNorm`, `ts2saxViaWindowSkipping`, `approximationDistancePAA`,
@@ -235,6 +236,20 @@ history kept in the README.
   take an argument that starts with `@` literally: JCommander no longer replaces `@file` by the
   arguments in that file. In 2.0.3 `SAXCLIConverter @args.txt` read its options from `args.txt`
   and converted; it now prints `Error: unexpected argument: @args.txt` and exits -10.
+- **Infinite values in a series are rejected (ruling of 2026-12-05):** the methods listed in
+  "NaN values are imputed" above, and `TSProcessor.interpolateNaN` itself, now throw
+  `IllegalArgumentException` for a series that holds `+Infinity` or `-Infinity`, before
+  imputing. The message names the first one and its 0-based index: `series must be finite, got
+  Inf at index 20` (or `-Inf`). The new `TSProcessor.checkFinite` does the check. The three
+  command-line tools print the message as one `Error:` line with the usage, exit -10 (246 on
+  Linux) and write nothing; there the index counts the values read, so a line the reader skips
+  (a value that does not parse, such as `inf`) is not counted. Releases accepted infinite
+  values. For `x[i] = i + 2 * Math.sin(i)`, i = 0 to 39, with `x[20] = +Infinity`, w = 10,
+  PAA 4, alphabet 4, the windows that hold it (11 to 20) gave `aaaa` in every release from
+  0.9.0 to 2.0.3 (older releases have another API and were not run) and `cccc` (zeros) on
+  master before this change; a NaN next to an infinity stayed NaN after
+  imputation (`{Inf, NaN, 3}` gave `{Inf, NaN, 3}`). **Callers that pass infinite values now
+  get an exception;** replace them first, for example with NaN, which is imputed.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

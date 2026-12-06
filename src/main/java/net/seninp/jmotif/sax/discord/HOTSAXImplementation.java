@@ -75,8 +75,8 @@ public class HOTSAXImplementation {
    * @param rnd the random source for the random-search visit order.
    * @return The set of discords found within the time series.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
-   * every value of the series is NaN.
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
+   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,

@@ -41,8 +41,9 @@ public class EMMAImplementation {
    * @param znormThreshold z-normalization threshold, finite and greater than 0.
    * @return motif's positions.
    * @throws Exception if error occurs.
-   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, or if
-   * every value of the series is NaN (NaN values are imputed first, by
+   * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
+   * series holds +Infinity or -Infinity, or if every value of the series is NaN
+   * (NaN values are imputed first, by
    * {@link TSProcessor#interpolateNaN(double[])}).
    */
   public static MotifRecord series2EMMAMotifs(double[] series, int motifSize, double range,
