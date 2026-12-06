@@ -3,9 +3,8 @@
 The breakpoints for alphabet size a are the normal quantiles Phi^-1(k / a) for k = 1 .. a - 1,
 each rounded correctly to the nearest double: mpmath computes them with 60 significant digits as
 sqrt(2) * erfinv(2k / a - 1), and float() rounds that to the nearest double. They are written with
-17 significant digits so that Java parses back to the same bits. The master branches of jmotif-R
-and saxpy as of 2026-12-06 (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same
-doubles. Run with mpmath installed:
+17 significant digits so that Java parses back to the same bits. jmotif-R 1.4.0 and saxpy 2.2.0
+(to be released) hard-code the same doubles. Run with mpmath installed:
 
     python3 scripts/NormalCuts.py > cuts.txt
 
