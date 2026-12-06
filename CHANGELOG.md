@@ -405,8 +405,14 @@ history kept in the README.
   then, and a run with other counts still succeeds with any `-b`. The same one-line error now
   covers the other failures after parsing: in the bitmap printers an alphabet size without cuts
   (`Error: Invalid alphabet size.`) and a window longer than the series, which ended in a
-  stack trace with exit 1. A `-b` name without an extension is still rejected only when the
-  bitmap is drawn, after `-o` is written (`Error: Illegal filename, no extension used.`).
+  stack trace with exit 1. When a bitmap will be drawn, the `-b` name must also have an
+  extension `HeatChart.saveToFile` can write the chart in (png, gif, tiff or jpg, for example):
+  `-b chart` gives `Error: cannot write bitmap file chart: the file name has no extension`, and
+  `-b chart.xyz` or `-b chart.bmp` gives `... no image writer for the extension xyz` (bmp has no
+  writer for an image with transparency). Before, a name without an extension failed after `-o`
+  was written (stack trace, exit 1), and the other two wrote no bitmap and exited 0.
+  `HeatChart.saveToFile` applies the same rule through the new `HeatChart.imageFormat(File)`,
+  so it now throws `IOException` for those names; it returned normally and wrote nothing.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

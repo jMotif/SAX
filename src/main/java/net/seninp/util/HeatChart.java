@@ -32,8 +32,10 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.Locale;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageTypeSpecifier;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.FileImageOutputStream;
@@ -1159,25 +1161,17 @@ public class HeatChart {
    * @param outputFile the file location that the generated image file should be written to. The
    * File must have a suitable filename, with an extension of a valid image format (as supported by
    * <code>ImageIO</code>).
-   * @throws IOException if the output file's filename has no extension or if there the file is
+   * @throws IOException if the output file's filename has no extension, if no image writer can
+   * save the chart in that format (see {@link #imageFormat(File)}), or if there the file is
    * unable to written to. Reasons for this include a non-existant file location (check with the
    * File exists() method on the parent directory), or the permissions of the write location may be
    * incorrect.
    */
   public void saveToFile(File outputFile) throws IOException {
-    String filename = outputFile.getName();
-
-    int extPoint = filename.lastIndexOf('.');
-
-    if (extPoint < 0) {
-      throw new IOException("Illegal filename, no extension used.");
-    }
-
-    // Determine the extension of the filename.
-    String ext = filename.substring(extPoint + 1);
+    String ext = imageFormat(outputFile);
 
     // Handle jpg without transparency.
-    if (ext.toLowerCase().equals("jpg") || ext.toLowerCase().equals("jpeg")) {
+    if (isJpeg(ext)) {
       BufferedImage chart = (BufferedImage) getChartImage(false);
 
       // Save our graphic.
@@ -1186,8 +1180,40 @@ public class HeatChart {
     else {
       BufferedImage chart = (BufferedImage) getChartImage(true);
 
-      ImageIO.write(chart, ext, outputFile);
+      if (!ImageIO.write(chart, ext, outputFile)) {
+        throw new IOException("no image writer for the extension " + ext);
+      }
     }
+  }
+
+  /**
+   * The image format saveToFile writes a file in: the file name's extension. JPEG (jpg or jpeg)
+   * is written without transparency; any other extension needs an ImageIO writer for an image
+   * with an alpha channel, which png, gif and tiff have and bmp and wbmp do not. Checks only the
+   * name, and writes nothing, so a caller can check a file name before it starts writing.
+   *
+   * @param outputFile the file to save to.
+   * @return the extension, the format name passed to ImageIO.
+   * @throws IOException if the name has no extension or no writer for it can save the chart.
+   */
+  public static String imageFormat(File outputFile) throws IOException {
+    String filename = outputFile.getName();
+    int extPoint = filename.lastIndexOf('.');
+    if (extPoint < 0 || extPoint == filename.length() - 1) {
+      throw new IOException("the file name has no extension");
+    }
+    String ext = filename.substring(extPoint + 1);
+    if (!isJpeg(ext) && !ImageIO.getImageWriters(
+        ImageTypeSpecifier.createFromBufferedImageType(BufferedImage.TYPE_4BYTE_ABGR), ext)
+        .hasNext()) {
+      throw new IOException("no image writer for the extension " + ext);
+    }
+    return ext;
+  }
+
+  private static boolean isJpeg(String ext) {
+    String lower = ext.toLowerCase(Locale.ROOT);
+    return "jpg".equals(lower) || "jpeg".equals(lower);
   }
 
   private void saveGraphicJpeg(BufferedImage chart, File outputFile, float quality)

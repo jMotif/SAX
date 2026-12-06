@@ -223,16 +223,43 @@ public class TestCLIBadInput {
   }
 
   @Test
+  public void testBitmapExtensionIsChecked() throws Exception {
+    // before, a -b without an extension failed in HeatChart after -o was written (stack trace,
+    // exit 1), and an extension without a writer for the chart wrote no bitmap and exited 0
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    String[][] cases = { { "chart", "the file name has no extension" },
+        { "chart.xyz", "no image writer for the extension xyz" },
+        { "chart.bmp", "no image writer for the extension bmp" } };
+    for (Class<?> main : mains) {
+      for (String[] c : cases) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        Path chart = dir.resolve(c[0]);
+        String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+        // the default alphabet 4 and shingle size 2 give 16 shingles, so TSBitmapPrinter draws
+        Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.toString());
+        String what = main.getSimpleName() + " -b " + c[0];
+        assertFileError(what, run, "cannot write bitmap file " + chart + ": " + c[1]);
+        assertFalse(what + " wrote output", out.exists());
+        assertFalse(what + " wrote a bitmap", Files.exists(chart));
+      }
+    }
+  }
+
+  @Test
   public void testBitmapNotDrawnIsNotChecked() throws Exception {
     // TSBitmapPrinter draws only for 16 or 64 shingles; with 9 (alphabet 3, shingle size 2) it
     // writes no bitmap, so an unusable -b does not stop the run, as before
-    Path dir = Files.createTempDirectory("jmotif-cli");
-    File out = dir.resolve("out.txt").toFile();
-    String chart = dir.resolve("no-such-dir").resolve("chart.png").toString();
-    Run run = run(dir, TSBitmapPrinter.class, "-d", SERIES, "-o", out.getPath(), "-b", chart,
-        "-a", "3", "-s", "2");
-    assertEquals("exit code, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
-    assertTrue("wrote output", out.exists());
+    for (String name : new String[] { "no-such-dir/chart.png", "chart", "chart.xyz" }) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      String chart = dir.resolve(name).toString();
+      Run run = run(dir, TSBitmapPrinter.class, "-d", SERIES, "-o", out.getPath(), "-b", chart,
+          "-a", "3", "-s", "2");
+      assertEquals("-b " + name + " exit code, stderr:\n" + run.stderr, Integer.valueOf(0),
+          run.exitCode);
+      assertTrue("-b " + name + " wrote output", out.exists());
+    }
   }
 
   @Test

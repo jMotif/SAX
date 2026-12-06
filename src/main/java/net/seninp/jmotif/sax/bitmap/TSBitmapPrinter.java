@@ -95,7 +95,7 @@ public class TSBitmapPrinter {
       CLIFiles.checkOutput(BitmapParameters.OUT_FILE, "output file");
       long count = shingleCount(BitmapParameters.SAX_ALPHABET_SIZE, BitmapParameters.SHINGLE_SIZE);
       if (null != BitmapParameters.BITMAP_FILE && (16 == count || 64 == count)) {
-        CLIFiles.checkOutput(BitmapParameters.BITMAP_FILE, "bitmap file");
+        CLIFiles.checkBitmap(BitmapParameters.BITMAP_FILE);
       }
 
       // get params printed

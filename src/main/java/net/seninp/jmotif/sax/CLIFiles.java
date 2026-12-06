@@ -1,9 +1,11 @@
 package net.seninp.jmotif.sax;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import net.seninp.util.HeatChart;
 
 /**
  * File checks the command-line tools make after parsing their options and before they read or
@@ -62,6 +64,23 @@ public final class CLIFiles {
     }
     if (!Files.isWritable(dir)) {
       throw new IOException(prefix + "permission denied");
+    }
+  }
+
+  /**
+   * Checks that a bitmap file can be written, as checkOutput does, and that its name is one
+   * HeatChart.saveToFile can save to (see HeatChart.imageFormat).
+   *
+   * @param name the file name, as given on the command line.
+   * @throws IOException if the file cannot be written or has no usable image extension.
+   */
+  public static void checkBitmap(String name) throws IOException {
+    checkOutput(name, "bitmap file");
+    try {
+      HeatChart.imageFormat(new File(name));
+    }
+    catch (IOException e) {
+      throw new IOException("cannot write bitmap file " + name + ": " + e.getMessage(), e);
     }
   }
 }

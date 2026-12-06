@@ -100,7 +100,7 @@ public class UCRdataBitmapPrinter {
       CLIFiles.checkInput(BitmapParameters.IN_FILE);
       CLIFiles.checkOutput(BitmapParameters.OUT_FILE, "output file");
       if (null != BitmapParameters.BITMAP_FILE) {
-        CLIFiles.checkOutput(BitmapParameters.BITMAP_FILE, "bitmap file");
+        CLIFiles.checkBitmap(BitmapParameters.BITMAP_FILE);
       }
 
       // get params printed
