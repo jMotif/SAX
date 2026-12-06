@@ -17,8 +17,9 @@ import net.seninp.jmotif.sax.datastructure.SAXRecords;
  * <p>
  * Every method that takes a time series replaces its NaN values first, with
  * {@link TSProcessor#interpolateNaN(double[])}, and throws IllegalArgumentException for a series
- * of NaN only or a series that holds +Infinity or -Infinity
- * ({@link TSProcessor#checkFinite(double[])}). The caller's array is not modified.
+ * of NaN only, a series that holds +Infinity or -Infinity
+ * ({@link TSProcessor#checkFinite(double[])}), or a series with a NaN gap whose filled value
+ * overflows to an infinity. The caller's array is not modified.
  * 
  * @author Pavel Senin
  * 
@@ -50,7 +51,8 @@ public final class SAXProcessor {
    * @return The SAX representation for timeseries.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public char[] ts2string(double[] ts, int paaSize, double[] cuts, double nThreshold)
       throws SAXException {
@@ -78,7 +80,8 @@ public final class SAXProcessor {
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public SAXRecords ts2saxByChunking(double[] ts, int paaSize, double[] cuts, double nThreshold)
       throws SAXException {
@@ -122,7 +125,8 @@ public final class SAXProcessor {
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public SAXRecords ts2saxViaWindow(double[] ts, int windowSize, int paaSize, double[] cuts,
       NumerosityReductionStrategy strategy, double nThreshold) throws SAXException {
@@ -194,7 +198,8 @@ public final class SAXProcessor {
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public SAXRecords ts2saxViaWindowGlobalZNorm(double[] ts, int windowSize, int paaSize,
       double[] cuts, NumerosityReductionStrategy strategy, double nThreshold) throws SAXException {
@@ -268,7 +273,8 @@ public final class SAXProcessor {
    * @return SAX representation of the time series.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public SAXRecords ts2saxViaWindowSkipping(double[] ts, int windowSize, int paaSize, double[] cuts,
       NumerosityReductionStrategy strategy, double nThreshold, ArrayList<Integer> skips)
@@ -444,7 +450,8 @@ public final class SAXProcessor {
    * @return the distance value.
    * @throws Exception if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public double approximationDistancePAA(double[] ts, int winSize, int paaSize,
       double normThreshold) throws Exception {
@@ -497,9 +504,9 @@ public final class SAXProcessor {
    * Each window is z-normalized with {@link TSProcessor#znorm}. A window whose standard deviation
    * is below {@code normThreshold}, or is NaN, becomes zeros, as its SAX word encodes it, and it
    * still counts in the average over all windows. Its PAA values are 0, and each is measured
-   * against the central line of the letter that holds 0. For an odd alphabet size that line is 0
-   * (within 3e-16 for sizes 5, 11 and 13), so such a window adds about 0; for an even size it adds
-   * the line's value (0.674 for size 2, 0.319 for size 4).
+   * against the central line of the letter that holds 0. For an odd alphabet size that line is 0,
+   * so such a window adds 0; for an even size it adds the line's value (0.674 for size 2, 0.319
+   * for size 4).
    * 
    * @param ts the timeseries.
    * @param winSize SAX window size.
@@ -509,7 +516,8 @@ public final class SAXProcessor {
    * @return the distance value.
    * @throws Exception if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public double approximationDistanceAlphabet(double[] ts, int winSize, int paaSize,
       int alphabetSize, double normThreshold) throws Exception {
@@ -566,7 +574,8 @@ public final class SAXProcessor {
    * @return map of shingle frequencies.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN.
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN.
    */
   public Map<String, Integer> ts2Shingles(double[] series, int windowSize, int paaSize,
       int alphabetSize, NumerosityReductionStrategy strategy, double nrThreshold, int shingleSize)

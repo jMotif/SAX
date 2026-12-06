@@ -47,8 +47,8 @@ public class HOTSAXImplementation {
    * {@link TSProcessor#interpolateNaN(double[])}.
    * @throws Exception if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * number of discords is 0 or negative, if the series holds +Infinity or -Infinity, or if every
-   * value of the series is NaN.
+   * number of discords is 0 or negative, if the series holds +Infinity or -Infinity, if a filled
+   * NaN gap overflows to an infinity, or if every value of the series is NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,
@@ -78,8 +78,8 @@ public class HOTSAXImplementation {
    * @return The set of discords found within the time series.
    * @throws Exception if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * number of discords is 0 or negative, if the series holds +Infinity or -Infinity, or if every
-   * value of the series is NaN.
+   * number of discords is 0 or negative, if the series holds +Infinity or -Infinity, if a filled
+   * NaN gap overflows to an infinity, or if every value of the series is NaN.
    */
   public static DiscordRecords series2Discords(double[] series, int discordsNumToReport,
       int windowSize, int paaSize, int alphabetSize, NumerosityReductionStrategy strategy,
