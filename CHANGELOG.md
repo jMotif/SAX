@@ -330,9 +330,9 @@ history kept in the README.
   cuts are symmetric: each negative cut is the exact negative of its mirror. Every release from
   0.1.0 to 2.0.3 has the same cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`,
   `±0.6744898`, up to 5.0e-8 from the quantile) and 15 digits for sizes 5 to 20 (up to
-  4.7e-15); 168 of the 190 values change. The MINDIST tables (`getDistanceMatrix`) now follow these cuts; see "MINDIST tables
-  are computed from the cuts" under Fixed. **Results
-  change** in rare windows: a letter changes where a PAA value lies between the old and the
+  4.7e-15); 168 of the 190 values change. The MINDIST tables (`getDistanceMatrix`) now follow
+  these cuts; see "MINDIST tables are computed from the cuts" under Fixed. **Results change** in
+  rare windows: a letter changes where a PAA value lies between the old and the
   new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
   has a PAA value of 0.6744897630426008, above the new cut 0.67448975019608171 and below the
   old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
@@ -345,6 +345,21 @@ history kept in the README.
   (the five series `ecg0606_1.csv`, `TEK14.txt`, `ann_gun_CentroidA1.csv`, `asys40.txt` and the
   first 50,000 points of `300_signal1.txt`; w 10 to 200 in steps of 10, PAA 2 to 10, alphabets
   3 to 20, every window).
+- **Central lines are exact normal quantiles (ruling of 2026-12-06):**
+  `NormalAlphabet.getCentralCuts(a)`, which only `SAXProcessor.approximationDistanceAlphabet`
+  uses, keeps its definition: for letter k = 1 to a, the quantile `Phi^-1((2k - 1) / (2a))`, the
+  median of the letter's interval under the standard normal (not the mean over it, which lies
+  further out, by up to 0.123 at the outer letters). Each line is now the double nearest the
+  exact value, from `scripts/NormalCuts.py --centers` (mpmath, 60 digits), and
+  `TestNormalAlphabetCentralCuts` pins their bits. Since 1.0.6 (2015) they were 15-digit
+  literals, up to 4.9e-15 from the quantile: 186 of the 209 values change, the lines of sizes 5,
+  6, 9, 11, 13, 18, 19 and 20 were not symmetric about 0, and the middle line of sizes 5 and 13
+  was 2.8e-16 and of size 11 -1.4e-16; it is now exactly 0 for every odd size. **Approximation
+  distances move in the last digits:** over 608 runs (eight series, `ecg0606_1.csv`, `TEK14.txt`,
+  `ann_gun_CentroidA1.csv`, the first 800 points of `300_signal1.txt` and four seeded random
+  walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2 to 20), 532 values changed, by at most
+  7.2e-16 (0.1204690771644563 became 0.12046907716445558, a random walk with w 30, PAA 4,
+  alphabet 8), or 7.0e-15 relative. GI's rule pruning calls this method.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
