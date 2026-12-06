@@ -346,7 +346,7 @@ history kept in the README.
   17-significant-digit literal. `scripts/NormalCuts.py` computes them with mpmath at 60 digits
   (it used scipy's `norm.ppf`, which differs in 116 of the 190 values by up to 7 ulp), and
   `TestNormalAlphabetCuts` pins their bits; the master branches of jmotif-R and saxpy as of
-  2026-12-06 (jmotif-R 7550601, saxpy 5e78de4; not yet released) hard-code the same doubles. The
+  2026-12-06 (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same doubles. The
   cuts are symmetric: each negative cut is the exact negative of its mirror. Every release from
   0.1.0 to 2.0.3 has the same cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`,
   `±0.6744898`, up to 5.0e-8 from the quantile) and 15 digits for sizes 5 to 20 (up to
