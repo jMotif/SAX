@@ -87,6 +87,15 @@ history kept in the README.
   was its index). The product is now computed in `long`. **Results change** only where it
   overflowed: the largest index is PAA size - 1, so positions change only where the series
   length times (PAA size - 1) exceeds 2^31 - 1; other inputs give the same positions.
+- **HOT-SAX with a large discord count (SAXA2-2):** `HOTSAXImplementation.series2Discords`
+  sized its visit registry as `windowSize * discordsNumToReport` in `int`. Asking for every
+  discord overflowed: `k = Integer.MAX_VALUE` at w = 10 threw `IllegalArgumentException:
+  Illegal initial capacity: -10`, and `k = 300,000,000` gave `-1294967296`. The product came
+  with 0.9.0 (9cb8747, 2015-09-22), but up to 1.0.1 a count of 20 or more was replaced by 10;
+  every release from 1.0.2 (a6be944, 2015-10-09, which removed that cap) to 2.0.3 throws. The
+  registry's size hint is now at most the series length. On a 300-point random walk at w = 10,
+  PAA 4, alphabet 4, both counts now return the 24 discords there are, as brute force does. A
+  negative count still throws the capacity error, as before.
 - **EMMA ran out of memory at larger PAA and alphabet sizes (SAXA2-1):** `series2EMMAMotifs`
   sized its bucket map as `(int) Math.pow(paaSize, alphabetSize)`. Each window adds at most one
   bucket, and the exponent was swapped besides (the number of words is `alphabetSize^paaSize`).

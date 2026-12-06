@@ -393,10 +393,9 @@ public class TSProcessor {
   }
 
   /**
-   * Approximate the timeseries using PAA. If the timeseries has some NaN's they are handled as
-   * follows: 1) if all values of the piece are NaNs - the piece is approximated as NaN, 2) if there
-   * are some (more or equal one) values happened to be in the piece - algorithm will handle it as
-   * usual - getting the mean.
+   * Approximate the timeseries using PAA. A segment that holds a NaN is approximated as NaN (the
+   * mean of values that include a NaN is NaN); the SAX conversions impute NaN before they call
+   * this method, see {@link #interpolateNaN(double[])}.
    * 
    * @param ts The timeseries to approximate.
    * @param paaSize The desired length of approximated timeseries.

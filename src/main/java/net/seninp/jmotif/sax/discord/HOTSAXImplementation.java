@@ -129,7 +129,10 @@ public class HOTSAXImplementation {
     DiscordRecords discords = new DiscordRecords();
 
     // visit registry
-    HashSet<Integer> visitRegistry = new HashSet<Integer>(windowSize * discordCollectionSize);
+    // (a capacity hint: the product overflowed int when many discords were asked for, and the
+    // registry holds each position once)
+    HashSet<Integer> visitRegistry = new HashSet<Integer>(
+        (int) Math.min((long) windowSize * discordCollectionSize, series.length));
 
     // per-window mean and standard deviation, computed once for the whole search
     WindowStats stats = new WindowStats(series, windowSize);

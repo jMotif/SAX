@@ -273,7 +273,7 @@ Since 2.0.0 this library, jmotif-R, and saxpy return the same SAX words and the 
 * discord search compares z-normalized subsequences and breaks distance ties by the lowest index;
 * the breakpoints are the normal quantiles that scipy's `norm.ppf` gives, as saxpy computes them (`NormalAlphabet` holds them as 17-digit literals from [scripts/NormalCuts.py](scripts/NormalCuts.py); releases up to 2.0.3 rounded the cuts for alphabet sizes 3 and 4 to 7 digits, so a letter can differ in rare windows).
 
-Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R has the same fix; it was submitted to CRAN on 2026-12-03, and until CRAN accepts it, `install.packages("jmotif")` installs 1.3.2, which skips the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
+Because of these conventions, SAX words for values near a breakpoint, and discord positions, may differ from releases before 2.0.0. Since jmotif-sax 2.0.3, discord search also considers the last window (start `n - w`), as saxpy does; earlier releases skip it, so a discord at the end of the series, or one whose nearest neighbor is the last window, can differ. jmotif 1.3.3 for R, on CRAN since 2026-12-04, has the same fix; 1.3.2 and earlier skip the last window. [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) holds the cross-language tests.
 
 ## What's new
 

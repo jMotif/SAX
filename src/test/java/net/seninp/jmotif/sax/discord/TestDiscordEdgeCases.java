@@ -157,6 +157,22 @@ public class TestDiscordEdgeCases {
     assertSameDiscords("NaN at 100", hs, bf);
   }
 
+  /**
+   * Asking HOT-SAX for every discord (SAXA2-2): the visit registry's capacity hint,
+   * windowSize * k, overflowed int and threw "Illegal initial capacity". Brute force returns its
+   * discords for the same k, and both agree.
+   */
+  @Test
+  public void testAllDiscordsRequested() throws Exception {
+    double[] s = randomWalk(300, 5);
+    DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, 10,
+        Integer.MAX_VALUE, new LargeWindowAlgorithm(), THRESHOLD);
+    DiscordRecords hs = HOTSAXImplementation.series2Discords(s, Integer.MAX_VALUE, 10, 4, 4,
+        NumerosityReductionStrategy.NONE, THRESHOLD, new Random(1));
+    assertTrue(hs.getSize() > 0);
+    assertSameDiscords("k = Integer.MAX_VALUE", hs, bf);
+  }
+
   /** HOT-SAX's precomputed window statistics must equal TSProcessor's, bit for bit. */
   @Test
   public void testWindowStatsMatchTSProcessor() {
