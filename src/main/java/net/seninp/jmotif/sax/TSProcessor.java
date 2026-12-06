@@ -610,22 +610,29 @@ public class TSProcessor {
   }
 
   /**
-   * Normalizes data in interval 0-1.
+   * Normalizes data in interval 0-1 by min-max scaling: each value becomes (x - min) / (max -
+   * min), so the minimum maps to 0 and the maximum to 1. NaN values are skipped for the minimum
+   * and maximum and always stay NaN. When the other values have no range (a constant series, or
+   * a single value) they map to 0, as znorm maps a flat series to zeros; an all-NaN series stays
+   * all NaN, and an empty one gives an empty array. From 0.3.0 to 2.0.3 this divided by the
+   * maximum ({-1, 2} gave [-0.5, 1.0]).
    * 
    * @param data the dataset.
-   * @return normalized dataset.
+   * @return normalized dataset, a new array.
    */
   public double[] normOne(double[] data) {
     double[] res = new double[data.length];
-    if (data.length == 0) {
-      return res;
-    }
-    double max = max(data);
-    if (max <= 0) {
-      return res;
-    }
+    double min = min(data);
+    double range = max(data) - min;
+    // no range among the values that are not NaN (range 0, or -Infinity when all are NaN)
+    boolean flat = !(range > 0);
     for (int i = 0; i < data.length; i++) {
-      res[i] = data[i] / max;
+      if (Double.isNaN(data[i])) {
+        res[i] = Double.NaN;
+      }
+      else {
+        res[i] = flat ? 0 : (data[i] - min) / range;
+      }
     }
     return res;
   }

@@ -53,9 +53,10 @@ history kept in the README.
   reported a max of 4.9E-324. They now start at negative infinity, and the minimum at
   positive infinity (it started at `Double.MAX_VALUE`, wrong only for a series of
   `+Infinity`). `max` of an empty array now returns negative infinity (was 4.9E-324) and
-  `min` positive infinity (was 1.797e308). `TSProcessor.normOne` of an all-negative series
-  now returns zeros, through its `max <= 0` guard; it divided by 4.9E-324 and returned
-  -Infinity (or values such as -2e303 for magnitudes below 1e-15).
+  `min` positive infinity (was 1.797e308). In 2.0.3 `TSProcessor.normOne` of an all-negative
+  series divided by 4.9E-324 and returned -Infinity (or values such as -2e303 for magnitudes
+  below 1e-15); it now scales min to max, see "`TSProcessor.normOne` scales min to max" under
+  Changed.
 - **`ParallelSAXImplementation.process` with 0 threads (SAX-27):** it divided by the thread
   count before checking it and threw `ArithmeticException`. Any count below 2 now runs the
   sequential implementation, as -1 and 1 already did.
@@ -147,6 +148,17 @@ history kept in the README.
   distances (which measure against the central lines) do not change.
 
 ### Changed
+- **`TSProcessor.normOne` scales min to max (ruling of 2026-12-06):** it now returns
+  `(x - min) / (max - min)`, so the minimum maps to 0 and the maximum to 1, as its Javadoc
+  ("Normalizes data in interval 0-1") says. From 0.3.0 (2015) to 2.0.3 it divided by the
+  maximum: `{-1, 2}` gave `[-0.5, 1.0]` and now gives `[0, 1]`; `{3, 1, 5, 4}` gave
+  `[0.6, 0.2, 1.0, 0.8]` and now gives `[0.5, 0, 1, 0.75]`. A constant series has no range
+  and now gives zeros (a positive one gave ones): any value would be arbitrary, 0 avoids the
+  NaN of 0 / 0, and `znorm` also maps a flat window to zeros. NaN values always stay NaN: when
+  the other values have no range they give 0 (`{1, NaN, 1}` gives `[0, NaN, 0]`), an all-NaN
+  series stays all NaN, and an empty one gives `[]`. **Results change for every series whose minimum is not 0.** No
+  code in this library, GI, GrammarViz, sax-vsm or jmotif-conformance calls `normOne` (a search
+  of their master branches), so only outside callers see the change.
 - **The z-normalization threshold must be > 0:** every public method that takes the
   threshold now throws `IllegalArgumentException` when it is 0, negative or NaN, before
   doing any work; the message names the value (`normalization threshold must be finite and
@@ -180,9 +192,9 @@ history kept in the README.
   (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
   data with a non-numeric value (`NumberFormatException`, `Error: For input string:
   "abc"`). For an option value that does not parse, see the next entry; for the inputs
-  `SAXCLIConverter` now also checks, see "More command-line checks" below. In the bitmap
-  printers a window longer than the series or an unknown alphabet size still ends in a stack
-  trace.
+  `SAXCLIConverter` now also checks, see "More command-line checks" below. For a window longer
+  than the series or an unknown alphabet size in the bitmap printers, see "Command-line file
+  errors" below.
 - **Unknown options, `--help` and `-p 0` in the command-line tools:** `SAXCLIConverter`,
   `TSBitmapPrinter` and `UCRdataBitmapPrinter` put every argument they did not recognise into
   an unused list. A stray word has been ignored since the bitmap printers were added (0.3.0;
@@ -384,6 +396,37 @@ history kept in the README.
   for such a count; HOT-SAX returned none for 0 and threw `IllegalArgumentException: Illegal
   initial capacity: -10` for -1 at w = 10 (its visit registry was sized as the window times the
   count). **Callers that pass 0 now get an exception** instead of an empty result.
+- **Command-line file errors (ruling of 2026-12-06):** `SAXCLIConverter`, `TSBitmapPrinter`
+  and `UCRdataBitmapPrinter` now check their files after the option checks and before they read
+  or write anything: the input must exist, be a file and be readable, and `-o` and `-b` must be
+  writable files or new files in a writable directory. A file that fails gives one line on
+  stderr, without the usage, and exit -10 (246 on Linux), for example `Error: cannot read input
+  file data.txt: no such file`, `Error: cannot read input file data.txt: permission denied` or
+  `Error: cannot write output file /data/out/x.txt: no such directory /data/out`. Before, a
+  missing input or an unwritable `-o` ended in a stack trace: exit 255 from the converter,
+  after `error occured while parsing parameters [...]`, and exit 1 from the printers. An
+  unwritable `-b` made the printers write the `-o` file and then fail; now neither file is
+  written. `TSBitmapPrinter` draws a bitmap only for 16 or 64 shingles, so it checks `-b` only
+  then, and a run with other counts still succeeds with any `-b`. An empty name gives `Error:
+  cannot write output file: the name is empty`, and a path under a file `... is not a
+  directory`. The same one-line error now covers a window longer than the series in the bitmap
+  printers, which ended in a stack trace with exit 1. All three tools now check before reading
+  the data that the window size is above 0 and not below the PAA size, and print the usage
+  with the error: `Error: window size must be > 0, got 0` and `Error: PAA size must be between
+  1 and the window size (3), got 6`. Before, both ended in `PAA size can't be greater than the
+  timeseries size.` and a stack trace (exit 255 from the converter, 1 from the printers). The
+  bitmap printers also check the alphabet size before reading the data, with the converter's
+  message and the usage (`Error: alphabet size must be between 2 and 20, got 27`); before,
+  0, 1 and 21 to 26 ended in a `SAXException` stack trace, 27 and above in
+  `ArrayIndexOutOfBoundsException` and a negative size in `NegativeArraySizeException`, each
+  with exit 1. When a bitmap will be drawn, the `-b` name must also have an
+  extension `HeatChart.saveToFile` can write the chart in (png, gif, tiff or jpg, for example):
+  `-b chart` gives `Error: cannot write bitmap file chart: the file name has no extension`, and
+  `-b chart.xyz` or `-b chart.bmp` gives `... no image writer for the extension xyz` (bmp has no
+  writer for an image with transparency). Before, a name without an extension failed after `-o`
+  was written (stack trace, exit 1), and the other two wrote no bitmap and exited 0.
+  `HeatChart.saveToFile` applies the same rule through the new `HeatChart.imageFormat(File)`,
+  so it now throws `IOException` for those names; it returned normally and wrote nothing.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

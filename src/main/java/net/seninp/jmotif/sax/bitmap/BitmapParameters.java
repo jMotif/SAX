@@ -75,6 +75,40 @@ public class BitmapParameters {
   }
 
   /**
+   * Checks the alphabet size, with the converter's message. An alphabet size without cuts threw
+   * SAXException, 27 and above ArrayIndexOutOfBoundsException and a negative one
+   * NegativeArraySizeException, each with a stack trace.
+   *
+   * @param alphabetSize the alphabet size.
+   * @param maxAlphabetSize the largest alphabet size the alphabet has cuts for.
+   * @throws IllegalArgumentException if the alphabet size is out of range.
+   */
+  static void checkAlphabetSize(int alphabetSize, int maxAlphabetSize) {
+    if (alphabetSize < 2 || alphabetSize > maxAlphabetSize) {
+      throw new IllegalArgumentException(
+          "alphabet size must be between 2 and " + maxAlphabetSize + ", got " + alphabetSize);
+    }
+  }
+
+  /**
+   * Checks the window size and that the PAA size fits in it, with the converter's messages. -w 0,
+   * or a PAA size above the window size, failed in the PAA step.
+   *
+   * @param windowSize the sliding window size.
+   * @param paaSize the PAA size, already checked to be > 0.
+   * @throws IllegalArgumentException if the window size is below 1 or below the PAA size.
+   */
+  static void checkWindowSize(int windowSize, int paaSize) {
+    if (windowSize < 1) {
+      throw new IllegalArgumentException("window size must be > 0, got " + windowSize);
+    }
+    if (paaSize > windowSize) {
+      throw new IllegalArgumentException("PAA size must be between 1 and the window size ("
+          + windowSize + "), got " + paaSize);
+    }
+  }
+
+  /**
    * Checks the shingle size against the PAA size. A shingle longer than the SAX word gave all-zero
    * counts (and in UCRdataBitmapPrinter a failure in the heat map after writing the output); 0 and
    * below ended in StackOverflowError.

@@ -11,9 +11,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
+import net.seninp.jmotif.sax.CLIFiles;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
+import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.util.HeatChart;
 
 /**
@@ -62,6 +64,11 @@ public class TSBitmapPrinter {
       System.err.print(usage);
       System.exit(-10);
     }
+    catch (IOException | SAXException e) {
+      // an input or output file the run cannot use: one error line, no usage, no stack trace
+      System.err.println("Error: " + e.getMessage());
+      System.exit(-10);
+    }
   }
 
   private static void convert(JCommander jct, BitmapParameters params, String[] args)
@@ -78,11 +85,23 @@ public class TSBitmapPrinter {
         return;
       }
 
-      // reject a bad threshold, PAA size or shingle size before reading the data
+      // reject a bad threshold, PAA, shingle, alphabet or window size before reading the data
       TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
       BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
       BitmapParameters.checkShingleSize(BitmapParameters.SHINGLE_SIZE,
           BitmapParameters.SAX_PAA_SIZE);
+      BitmapParameters.checkAlphabetSize(BitmapParameters.SAX_ALPHABET_SIZE,
+          new NormalAlphabet().getMaxSize());
+      BitmapParameters.checkWindowSize(BitmapParameters.SAX_WINDOW_SIZE,
+          BitmapParameters.SAX_PAA_SIZE);
+      // and a missing input or an unwritable output before reading or writing anything; the
+      // bitmap is drawn only for 16 or 64 shingles, so -b is checked only then
+      CLIFiles.checkInput(BitmapParameters.IN_FILE);
+      CLIFiles.checkOutput(BitmapParameters.OUT_FILE, "output file");
+      long count = shingleCount(BitmapParameters.SAX_ALPHABET_SIZE, BitmapParameters.SHINGLE_SIZE);
+      if (null != BitmapParameters.BITMAP_FILE && (16 == count || 64 == count)) {
+        CLIFiles.checkBitmap(BitmapParameters.BITMAP_FILE);
+      }
 
       // get params printed
       //
@@ -184,6 +203,22 @@ public class TSBitmapPrinter {
 
     }
 
+  }
+
+  /**
+   * The number of shingles ts2Shingles returns: every word of the shingle size over the
+   * alphabet, capped above 64.
+   *
+   * @param alphabetSize the alphabet size.
+   * @param shingleSize the shingle size.
+   * @return alphabetSize to the power shingleSize, or 65 if that is more than 64.
+   */
+  private static long shingleCount(int alphabetSize, int shingleSize) {
+    long count = 1;
+    for (int i = 0; i < shingleSize && count <= 64; i++) {
+      count = count * alphabetSize;
+    }
+    return Math.min(count, 65);
   }
 
 }

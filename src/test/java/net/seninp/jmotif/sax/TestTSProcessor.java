@@ -1,5 +1,6 @@
 package net.seninp.jmotif.sax;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -94,10 +95,37 @@ public class TestTSProcessor {
     assertEquals("max", Double.NEGATIVE_INFINITY, tsp.max(minusInf), 0D);
   }
 
-  /** normOne of an all-negative series hits its max &lt;= 0 guard: zeros, not -Infinity. */
+  /**
+   * normOne scales min to max into [0, 1] (ruling of 2026-12-06). Before, it divided by the
+   * maximum: {-1, 2} gave [-0.5, 1.0], and an all-negative series gave zeros.
+   */
   @Test
-  public void testNormOneNegative() {
-    assertTrue(Arrays.equals(new double[3], tsp.normOne(new double[] { -3.5, -1.25, -2.0 })));
+  public void testNormOneIsMinMaxScaling() {
+    assertArrayEquals(new double[] { 0.0, 1.0 }, tsp.normOne(new double[] { -1.0, 2.0 }), 0.0);
+    assertArrayEquals(new double[] { 0.0, 1.0, 0.25 },
+        tsp.normOne(new double[] { -3.5, -1.5, -3.0 }), 0.0);
+    assertArrayEquals(new double[] { 0.5, 0.0, 1.0, 0.75 },
+        tsp.normOne(new double[] { 3.0, 1.0, 5.0, 4.0 }), 0.0);
+  }
+
+  /**
+   * A constant series has no range: zeros (before, a positive one gave ones). NaN always stays
+   * NaN, also when the other values have no range or there are none.
+   */
+  @Test
+  public void testNormOneConstantAndNaN() {
+    final double nan = Double.NaN;
+    assertArrayEquals(new double[3], tsp.normOne(new double[] { 2.5, 2.5, 2.5 }), 0.0);
+    assertArrayEquals(new double[2], tsp.normOne(new double[] { -4.0, -4.0 }), 0.0);
+    assertArrayEquals(new double[1], tsp.normOne(new double[] { 7.0 }), 0.0);
+    assertArrayEquals(new double[0], tsp.normOne(new double[0]), 0.0);
+    assertArrayEquals(new double[] { 0.0, nan, 1.0 }, tsp.normOne(new double[] { 1.0, nan, 3.0 }),
+        0.0);
+    assertArrayEquals(new double[] { 0.0, nan, 0.0 }, tsp.normOne(new double[] { 1.0, nan, 1.0 }),
+        0.0);
+    assertArrayEquals(new double[] { nan, 0.0 }, tsp.normOne(new double[] { nan, 5.0 }), 0.0);
+    assertArrayEquals(new double[] { 0.0, nan }, tsp.normOne(new double[] { 5.0, nan }), 0.0);
+    assertArrayEquals(new double[] { nan, nan }, tsp.normOne(new double[] { nan, nan }), 0.0);
   }
 
   /**
