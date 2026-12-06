@@ -3,7 +3,6 @@ package net.seninp.jmotif.sax.discord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.seninp.jmotif.distance.EuclideanDistance;
-import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.registry.SlidingWindowMarkerAlgorithm;
@@ -34,10 +33,10 @@ public class BruteForceDiscordImplementation {
    * non-overlapping neighbour, or when the best remaining one has an NN distance below
    * {@link DiscordRecords#DISCORD_TOLERANCE}. NaN values in the series are replaced first, by
    * {@link TSProcessor#interpolateNaN(double[])}.
-   * @throws SAXException if the window is longer than the series (as HOT-SAX).
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * number of discords is 0 or negative, if the series holds +Infinity or -Infinity, if a filled
-   * NaN gap overflows to an infinity, or if every value of the series is NaN.
+   * number of discords is 0 or negative, if the window size is below 1 or above the series length
+   * (up to 2.0.3 a longer window threw SAXException), if the series holds +Infinity or -Infinity,
+   * if a filled NaN gap overflows to an infinity, or if every value of the series is NaN.
    * @throws Exception if error occurs.
    */
   public static DiscordRecords series2BruteForceDiscords(double[] series, Integer windowSize,
@@ -46,12 +45,8 @@ public class BruteForceDiscordImplementation {
 
     TSProcessor.checkNormalizationThreshold(nThreshold);
     DiscordRecords.checkDiscordsNumber(discordCollectionSize);
+    DiscordRecords.checkWindowSize(windowSize, series.length);
     series = TSProcessor.interpolateNaN(series);
-
-    if (windowSize > series.length) {
-      throw new SAXException("Unable to search for discords, window size " + windowSize
-          + " is greater than the timeseries length " + series.length);
-    }
 
     DiscordRecords discords = new DiscordRecords();
 
