@@ -6,8 +6,9 @@ import net.seninp.jmotif.sax.SAXException;
 
 /**
  * Pins the bits of the SAX breakpoints for alphabet sizes 2 to 20. They are the normal quantiles
- * Phi^-1(k / a), k = 1 .. a - 1, each the double nearest the exact value (jmotif-R and saxpy
- * hard-code the same doubles), written as 17-significant-digit literals in NormalAlphabet. The
+ * Phi^-1(k / a), k = 1 .. a - 1, each the double nearest the exact value (the master branches of
+ * jmotif-R and saxpy as of 2026-12-06, not yet released, hard-code the same doubles), written as
+ * 17-significant-digit literals in NormalAlphabet. The
  * table below comes from scripts/NormalCuts.py --bits (mpmath, 60 digits). scipy's norm.ppf gives
  * other bits for 116 of the 190, by up to 7 ulp. Up to 2.0.3, 168 of the 190 had other bits: sizes
  * 3 and 4 held 7-digit values, up to 5.0e-8 from the quantile, and the other sizes 15 digits.

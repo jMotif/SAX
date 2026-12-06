@@ -125,7 +125,8 @@ history kept in the README.
   45 were a higher pair; all 93 now equal a brute-force search for the lowest window with a
   match. For example, on `ecg0606_1.csv` (first 600 points) with w = 120, PAA 4, alphabet 20
   and range 1.0, the motif was window 51 with its match at 199, and is now window 11 with
-  456. No EMMA result with two or more matches changed.
+  456. 2.0.3 runs out of memory on that input with `-Xmx2g`, and with `-Xmx12g` gives window 51
+  with 199. No EMMA result with two or more matches changed.
 - **MINDIST tables are computed from the cuts (ruling of 2026-12-06):**
   `NormalAlphabet.getDistanceMatrix(a)` returned tables of 6-decimal literals, the same in every
   release from 0.1.0 to 2.0.3 (checked on seven Central jars; they date from the first commit
@@ -142,15 +143,18 @@ history kept in the README.
   range, so the old tables could drop a true match whose distance lay just inside the range, by
   at most 5.0e-7 times the square root of the window length. For example, on a 20-point series
   of two piecewise-constant windows at w = 10, PAA 5, alphabet 15 and range 0.6941515674, the
-  windows are 0.6941511348 apart and the old MINDIST was 0.694152: EMMA found no motif and now
-  finds window 0 with its match at 10. No other method of the library uses the
+  windows are 0.6941511348 apart and the old MINDIST was 0.694152: master before this change
+  found no motif, and EMMA now finds window 0 with its match at 10. 2.0.3 runs out of memory on
+  this input with `-Xmx2g` (its bucket map; see "EMMA ran out of memory" above), and with
+  `-Xmx12g` it also finds no motif. No other method of the library uses the
   tables: SAX words, numerosity reduction, the discord searches and the approximation
   distances (which measure against the central lines) do not change.
 
 ### Changed
 - **`TSProcessor.normOne` scales min to max (ruling of 2026-12-06):** it now returns
   `(x - min) / (max - min)`, so the minimum maps to 0 and the maximum to 1, as its Javadoc
-  ("Normalizes data in interval 0-1") says. From 0.3.0 (2015) to 2.0.3 it divided by the
+  ("Normalizes data in interval 0-1") says. From 0.3.0 (2015; the first release on Maven Central
+  with it is 0.3.3) to 2.0.3 it divided by the
   maximum: `{-1, 2}` gave `[-0.5, 1.0]` and now gives `[0, 1]`; `{3, 1, 5, 4}` gave
   `[0.6, 0.2, 1.0, 0.8]` and now gives `[0.5, 0, 1, 0.75]`. A constant series has no range
   and now gives zeros (a positive one gave ones): any value would be arbitrary, 0 avoids the
@@ -341,7 +345,8 @@ history kept in the README.
   k = 1 to a - 1: each cut is the double nearest the exact value, written as a
   17-significant-digit literal. `scripts/NormalCuts.py` computes them with mpmath at 60 digits
   (it used scipy's `norm.ppf`, which differs in 116 of the 190 values by up to 7 ulp), and
-  `TestNormalAlphabetCuts` pins their bits; jmotif-R and saxpy hard-code the same doubles. The
+  `TestNormalAlphabetCuts` pins their bits; the master branches of jmotif-R and saxpy as of
+  2026-12-06 (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same doubles. The
   cuts are symmetric: each negative cut is the exact negative of its mirror. Every release from
   0.1.0 to 2.0.3 has the same cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`,
   `±0.6744898`, up to 5.0e-8 from the quantile) and 15 digits for sizes 5 to 20 (up to
@@ -367,16 +372,17 @@ history kept in the README.
   further out, by up to 0.123 at the outer letters). Each line is now the double nearest the
   exact value, from `scripts/NormalCuts.py --centers` (mpmath, 60 digits), and
   `TestNormalAlphabetCentralCuts` pins their bits. Since 1.0.6 (2015) they were 15-digit
-  literals, up to 4.9e-15 from the quantile: 186 of the 209 values change, the lines of sizes 5,
+  literals, up to 4.83e-15 from the quantile: 186 of the 209 values change, the lines of sizes 5,
   6, 9, 11, 13, 18, 19 and 20 were not symmetric about 0, and the middle line of sizes 5 and 13
   was 2.8e-16 and of size 11 -1.4e-16; it is now exactly 0 for every odd size. **Approximation
   distances move in the last digits, by about 1e-15.** In 608 runs (eight series,
   `ecg0606_1.csv`, `TEK14.txt`, `ann_gun_CentroidA1.csv`, the first 800 points of
   `300_signal1.txt` and four seeded random walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2
   to 20), 532 values changed. In 2,280 runs on 15 UCR training sets and 15 random walks, 2,030
-  changed, by up to 1.44e-15 (Adiac, w 20, PAA 3, alphabet 8: 0.2035163282134665 became
-  0.20351632821346505). GI's rule pruning calls this method, and GrammarViz's
-  parameter sampler reaches it through GI.
+  changed, by up to 1.44e-15. The largest was on the first 1,200 values of the `Adiac_TRAIN`
+  rows read in order (class labels dropped), at w 20, PAA 3 and alphabet 8: 0.2035163282134665
+  on master before this change, 0.20351632821346505 now (2.0.3 gives 0.20351632821346655). GI's
+  rule pruning calls this method, and GrammarViz's parameter sampler reaches it through GI.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
@@ -441,7 +447,7 @@ history kept in the README.
   (`net.seninp.jmotif.sax.bitmap.TSBitmapPrinter` instead of `TSBitmapPrinter`). The tests
   use Logback and are unaffected.
 - **Release javadoc runs doclint:** the `release` profile no longer sets `doclint` to `none`,
-  so `mvn -Prelease javadoc:jar` reports doclint errors. It reports none at this version (80
+  so `mvn -Prelease javadoc:jar` reports doclint errors. It reports none at this version (58
   warnings, all for missing comments); with `HeatChart.java` as it was before the fix under
   Docs it reports the 5 errors, which `none` hid. `failOnError` is now `true` (it was
   `false`), so a doc error fails the release build: `mvn -Prelease -DskipTests javadoc:jar`
@@ -453,7 +459,7 @@ history kept in the README.
   class of the library or its command-line tools uses it, nor do GI, GrammarViz, sax-vsm or jmotif-conformance. jfreechart,
   which only `MoviePrinter` used, is now a test dependency: the published POM lists it at test scope only
   (it was optional, so no project received it from this one), and the jar with dependencies
-  (`-Psingle`) no longer bundles it, 217 entries instead of 1,008 (a 0.28 MB file instead of 1.96 MB).
+  (`-Psingle`) no longer bundles it, 218 entries instead of 1,008 (a 0.28 MB file instead of 1.95 MB).
 - **jcommander is optional (ruling of 2026-12-06):** only the command-line tools
   (`SAXCLIConverter`, `TSBitmapPrinter`, `UCRdataBitmapPrinter` and their parameter classes) use
   it, so the published POM now marks it `<optional>`, as jfreechart was. **Projects that use

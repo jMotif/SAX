@@ -305,6 +305,62 @@ public class TestCLIBadInput {
   }
 
   @Test
+  public void testPaaOneAboveTheWindowIsAnErrorLine() throws Exception {
+    // the bound is exact: a PAA size one above the window size is the first one refused
+    for (Class<?> main : ALL_MAINS) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      String missing = dir.resolve("no-such-file.txt").toString();
+      List<String> args = new ArrayList<String>(Arrays.asList(
+          fileArgs(main, missing, out.getPath(), dir.resolve("chart.png").toString())));
+      args.addAll(Arrays.asList("-w", "6", "-p", "7"));
+      if (SAXCLIConverter.class != main) {
+        args.addAll(Arrays.asList("-s", "2"));
+      }
+      Run run = run(dir, main, args.toArray(new String[args.size()]));
+      String what = main.getSimpleName() + " -w 6 -p 7";
+      assertUsageError(what, run, "PAA size must be between 1 and the window size (6), got 7");
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertFalse(what + " wrote output", out.exists());
+    }
+  }
+
+  @Test
+  public void testPaaEqualToTheWindowIsAccepted() throws Exception {
+    // a PAA size equal to the window size is one point per segment, and the tools convert
+    for (Class<?> main : ALL_MAINS) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      File chart = dir.resolve("chart.png").toFile();
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      List<String> args = new ArrayList<String>(
+          Arrays.asList(fileArgs(main, data, out.getPath(), chart.getPath())));
+      args.addAll(Arrays.asList("-w", "6", "-p", "6"));
+      if (SAXCLIConverter.class != main) {
+        args.addAll(Arrays.asList("-a", "4", "-s", "2"));
+      }
+      Run run = run(dir, main, args.toArray(new String[args.size()]));
+      String what = main.getSimpleName() + " -w 6 -p 6";
+      assertEquals(what + " exit code, stderr:\n" + run.stderr, Integer.valueOf(0), run.exitCode);
+      assertTrue(what + " wrote output", out.exists());
+    }
+  }
+
+  @Test
+  public void testEmptyInputNameIsAnErrorLine() throws Exception {
+    // without the check, an empty name is the working directory: "it is a directory"
+    for (Class<?> main : ALL_MAINS) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      Run run = run(dir, main, fileArgs(main, "", out.getPath(),
+          dir.resolve("chart.png").toString()));
+      String what = main.getSimpleName() + " -d ''";
+      assertFileError(what, run, "cannot read input file: the name is empty");
+      assertFalse(what + " wrote output", out.exists());
+    }
+  }
+
+  @Test
   public void testBitmapExtensionIsChecked() throws Exception {
     // before, a -b without an extension failed in HeatChart after -o was written (stack trace,
     // exit 1), and an extension without a writer for the chart wrote no bitmap and exited 0
