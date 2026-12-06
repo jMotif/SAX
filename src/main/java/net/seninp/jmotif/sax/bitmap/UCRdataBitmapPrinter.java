@@ -22,6 +22,7 @@ import net.seninp.jmotif.sax.CLIFiles;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
+import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.util.HeatChart;
 import net.seninp.util.UCRUtils;
 
@@ -91,10 +92,14 @@ public class UCRdataBitmapPrinter {
         return;
       }
 
-      // reject a bad threshold, PAA size or shingle size before reading the data
+      // reject a bad threshold, PAA, shingle, alphabet or window size before reading the data
       TSProcessor.checkNormalizationThreshold(BitmapParameters.SAX_NORM_THRESHOLD);
       BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
       BitmapParameters.checkShingleSize(BitmapParameters.SHINGLE_SIZE,
+          BitmapParameters.SAX_PAA_SIZE);
+      BitmapParameters.checkAlphabetSize(BitmapParameters.SAX_ALPHABET_SIZE,
+          new NormalAlphabet().getMaxSize());
+      BitmapParameters.checkWindowSize(BitmapParameters.SAX_WINDOW_SIZE,
           BitmapParameters.SAX_PAA_SIZE);
       // and a missing input or an unwritable output before reading or writing anything
       CLIFiles.checkInput(BitmapParameters.IN_FILE);

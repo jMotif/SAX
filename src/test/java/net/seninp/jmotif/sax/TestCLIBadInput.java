@@ -157,6 +157,19 @@ public class TestCLIBadInput {
       what = main.getSimpleName() + " -o a directory";
       assertFileError(what, run, "cannot write output file " + dir + ": it is a directory");
       assertFalse(what + " wrote a bitmap", chart.exists());
+
+      Path plain = Files.writeString(dir.resolve("plain.txt"), "x");
+      out = plain.resolve("out.txt").toString();
+      run = run(dir, main, fileArgs(main, data, out, chart.getPath()));
+      what = main.getSimpleName() + " -o under a file";
+      assertFileError(what, run, "cannot write output file " + out + ": " + plain
+          + " is not a directory");
+      assertFalse(what + " wrote a bitmap", chart.exists());
+
+      run = run(dir, main, fileArgs(main, data, "", chart.getPath()));
+      what = main.getSimpleName() + " -o ''";
+      assertFileError(what, run, "cannot write output file: the name is empty");
+      assertFalse(what + " wrote a bitmap", chart.exists());
     }
   }
 
@@ -177,6 +190,16 @@ public class TestCLIBadInput {
           + noDir);
       assertFalse(what + " left a half-written output", out.exists());
     }
+    // TSBitmapPrinter also draws for 64 shingles (alphabet 4, shingle size 3)
+    Path dir = Files.createTempDirectory("jmotif-cli");
+    File out = dir.resolve("out.txt").toFile();
+    Path noDir = dir.resolve("no-such-dir");
+    String chart = noDir.resolve("chart.png").toString();
+    Run run = run(dir, TSBitmapPrinter.class, "-d", SERIES, "-o", out.getPath(), "-b", chart,
+        "-a", "4", "-s", "3");
+    assertFileError("64 shingles", run, "cannot write bitmap file " + chart
+        + ": no such directory " + noDir);
+    assertFalse("64 shingles left a half-written output", out.exists());
   }
 
   @Test
@@ -200,11 +223,11 @@ public class TestCLIBadInput {
 
   @Test
   public void testOtherErrorsAfterParsingAreErrorLines() throws Exception {
-    // before, an alphabet size without cuts or a window longer than the series ended in a
-    // SAXException stack trace in the printers (exit 1)
+    // before, a window longer than the series ended in a SAXException stack trace in the
+    // printers (exit 1)
     Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
-    String[][] cases = { { "-a", "21" }, { "-w", "100000" } };
-    String[] messages = { "Invalid alphabet size.",
+    String[][] cases = { { "-w", "100000" } };
+    String[] messages = {
         "Unable to saxify via window, window size is greater than the timeseries length..." };
     for (Class<?> main : mains) {
       for (int c = 0; c < cases.length; c++) {
@@ -218,6 +241,65 @@ public class TestCLIBadInput {
         assertFileError(what, run, messages[c]);
         assertFalse(what + " wrote output", out.exists());
         assertFalse(what + " wrote a bitmap", chart.exists());
+      }
+    }
+  }
+
+  @Test
+  public void testBitmapAlphabetSizeIsAnErrorLine() throws Exception {
+    // before, the printers ended in a stack trace, exit 1: SAXException "Invalid alphabet size."
+    // for 0, 1 and 21 to 26, ArrayIndexOutOfBoundsException for 27 and above, and
+    // NegativeArraySizeException for a negative size
+    Class<?>[] mains = { TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      for (String a : new String[] { "1", "21", "27", "-1" }) {
+        for (boolean dataExists : new boolean[] { true, false }) {
+          Path dir = Files.createTempDirectory("jmotif-cli");
+          File out = dir.resolve("out.txt").toFile();
+          File chart = dir.resolve("chart.png").toFile();
+          String data = !dataExists ? dir.resolve("no-such-file.txt").toString()
+              : UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+          // shingle size 1 keeps the shingle count small for -a 27
+          Run run = run(dir, main, "-d", data, "-o", out.getPath(), "-b", chart.getPath(), "-a",
+              a, "-s", "1");
+          String what = main.getSimpleName() + " -a " + a + (dataExists ? "" : ", no data file");
+          assertUsageError(what, run, "alphabet size must be between 2 and 20, got " + a);
+          assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+          assertFalse(what + " wrote output", out.exists());
+          assertFalse(what + " wrote a bitmap", chart.exists());
+        }
+      }
+    }
+  }
+
+  @Test
+  public void testWindowSizeIsAnErrorLine() throws Exception {
+    // before, -w 0 and a PAA size above the window failed in the PAA step: "PAA size can't be
+    // greater than the timeseries size." with a stack trace (exit 255 from the converter, 1 from
+    // the printers)
+    String[][] bad = { { "-w", "0", "-p", "4" }, { "-w", "-1", "-p", "4" },
+        { "-w", "3", "-p", "6" } };
+    String[] message = { "window size must be > 0, got 0", "window size must be > 0, got -1",
+        "PAA size must be between 1 and the window size (3), got 6" };
+    for (Class<?> main : ALL_MAINS) {
+      for (int i = 0; i < bad.length; i++) {
+        Path dir = Files.createTempDirectory("jmotif-cli");
+        File out = dir.resolve("out.txt").toFile();
+        File chart = dir.resolve("chart.png").toFile();
+        // the data file does not exist: only a check made before reading the data gives this
+        String missing = dir.resolve("no-such-file.txt").toString();
+        List<String> args = new ArrayList<String>(
+            Arrays.asList(fileArgs(main, missing, out.getPath(), chart.getPath())));
+        args.addAll(Arrays.asList(bad[i]));
+        // the printers' shingle size must fit the PAA size
+        if (SAXCLIConverter.class != main) {
+          args.addAll(Arrays.asList("-s", "2"));
+        }
+        Run run = run(dir, main, args.toArray(new String[args.size()]));
+        String what = main.getSimpleName() + " " + String.join(" ", bad[i]);
+        assertUsageError(what, run, message[i]);
+        assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+        assertFalse(what + " wrote output", out.exists());
       }
     }
   }
@@ -242,6 +324,34 @@ public class TestCLIBadInput {
         assertFileError(what, run, "cannot write bitmap file " + chart + ": " + c[1]);
         assertFalse(what + " wrote output", out.exists());
         assertFalse(what + " wrote a bitmap", Files.exists(chart));
+      }
+    }
+  }
+
+  @Test
+  public void testReadOnlyDirectoryIsAnErrorLine() throws Exception {
+    // a new -o or -b in a read-only directory; for -b, without the check the printers wrote -o
+    // and then failed on the bitmap
+    for (Class<?> main : ALL_MAINS) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      Path ro = Files.createDirectory(dir.resolve("ro"));
+      Assume.assumeTrue("POSIX permissions", Files.getFileStore(ro).supportsFileAttributeView(
+          "posix"));
+      Files.setPosixFilePermissions(ro, PosixFilePermissions.fromString("r-xr-xr-x"));
+      Assume.assumeFalse("the directory is still writable", Files.isWritable(ro));
+      String data = UCRdataBitmapPrinter.class == main ? UCR : SERIES;
+      String out = ro.resolve("out.txt").toString();
+      Run run = run(dir, main, fileArgs(main, data, out, dir.resolve("chart.png").toString()));
+      String what = main.getSimpleName() + " -o in a read-only directory";
+      assertFileError(what, run, "cannot write output file " + out + ": permission denied");
+      assertFalse(what + " wrote a bitmap", Files.exists(dir.resolve("chart.png")));
+      if (SAXCLIConverter.class != main) {
+        File okOut = dir.resolve("out.txt").toFile();
+        String chart = ro.resolve("chart.png").toString();
+        run = run(dir, main, "-d", data, "-o", okOut.getPath(), "-b", chart);
+        what = main.getSimpleName() + " -b in a read-only directory";
+        assertFileError(what, run, "cannot write bitmap file " + chart + ": permission denied");
+        assertFalse(what + " left a half-written output", okOut.exists());
       }
     }
   }

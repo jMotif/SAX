@@ -154,8 +154,9 @@ history kept in the README.
   maximum: `{-1, 2}` gave `[-0.5, 1.0]` and now gives `[0, 1]`; `{3, 1, 5, 4}` gave
   `[0.6, 0.2, 1.0, 0.8]` and now gives `[0.5, 0, 1, 0.75]`. A constant series has no range
   and now gives zeros (a positive one gave ones): any value would be arbitrary, 0 avoids the
-  NaN of 0 / 0, and `znorm` also maps a flat window to zeros. NaN values stay NaN; an empty or
-  all-NaN series gives zeros. **Results change for every series whose minimum is not 0.** No
+  NaN of 0 / 0, and `znorm` also maps a flat window to zeros. NaN values always stay NaN: when
+  the other values have no range they give 0 (`{1, NaN, 1}` gives `[0, NaN, 0]`), an all-NaN
+  series stays all NaN, and an empty one gives `[]`. **Results change for every series whose minimum is not 0.** No
   code in this library, GI, GrammarViz, sax-vsm or jmotif-conformance calls `normOne` (a search
   of their master branches), so only outside callers see the change.
 - **The z-normalization threshold must be > 0:** every public method that takes the
@@ -406,10 +407,19 @@ history kept in the README.
   after `error occured while parsing parameters [...]`, and exit 1 from the printers. An
   unwritable `-b` made the printers write the `-o` file and then fail; now neither file is
   written. `TSBitmapPrinter` draws a bitmap only for 16 or 64 shingles, so it checks `-b` only
-  then, and a run with other counts still succeeds with any `-b`. The same one-line error now
-  covers the other failures after parsing: in the bitmap printers an alphabet size without cuts
-  (`Error: Invalid alphabet size.`) and a window longer than the series, which ended in a
-  stack trace with exit 1. When a bitmap will be drawn, the `-b` name must also have an
+  then, and a run with other counts still succeeds with any `-b`. An empty name gives `Error:
+  cannot write output file: the name is empty`, and a path under a file `... is not a
+  directory`. The same one-line error now covers a window longer than the series in the bitmap
+  printers, which ended in a stack trace with exit 1. All three tools now check before reading
+  the data that the window size is above 0 and not below the PAA size, and print the usage
+  with the error: `Error: window size must be > 0, got 0` and `Error: PAA size must be between
+  1 and the window size (3), got 6`. Before, both ended in `PAA size can't be greater than the
+  timeseries size.` and a stack trace (exit 255 from the converter, 1 from the printers). The
+  bitmap printers also check the alphabet size before reading the data, with the converter's
+  message and the usage (`Error: alphabet size must be between 2 and 20, got 27`); before,
+  0, 1 and 21 to 26 ended in a `SAXException` stack trace, 27 and above in
+  `ArrayIndexOutOfBoundsException` and a negative size in `NegativeArraySizeException`, each
+  with exit 1. When a bitmap will be drawn, the `-b` name must also have an
   extension `HeatChart.saveToFile` can write the chart in (png, gif, tiff or jpg, for example):
   `-b chart` gives `Error: cannot write bitmap file chart: the file name has no extension`, and
   `-b chart.xyz` or `-b chart.bmp` gives `... no image writer for the extension xyz` (bmp has no

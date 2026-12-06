@@ -25,6 +25,9 @@ public final class CLIFiles {
    * @throws IOException if the file cannot be read; the message names it and says why.
    */
   public static void checkInput(String name) throws IOException {
+    if (name.isEmpty()) {
+      throw new IOException("cannot read input file: the name is empty");
+    }
     Path path = Paths.get(name);
     String prefix = "cannot read input file " + name + ": ";
     if (!Files.exists(path)) {
@@ -47,6 +50,9 @@ public final class CLIFiles {
    * @throws IOException if the file cannot be written; the message names it and says why.
    */
   public static void checkOutput(String name, String what) throws IOException {
+    if (name.isEmpty()) {
+      throw new IOException("cannot write " + what + ": the name is empty");
+    }
     Path path = Paths.get(name);
     String prefix = "cannot write " + what + " " + name + ": ";
     if (Files.isDirectory(path)) {
@@ -59,8 +65,11 @@ public final class CLIFiles {
       return;
     }
     Path dir = path.toAbsolutePath().getParent();
-    if (null == dir || !Files.isDirectory(dir)) {
+    if (null == dir || !Files.exists(dir)) {
       throw new IOException(prefix + "no such directory " + dir);
+    }
+    if (!Files.isDirectory(dir)) {
+      throw new IOException(prefix + dir + " is not a directory");
     }
     if (!Files.isWritable(dir)) {
       throw new IOException(prefix + "permission denied");

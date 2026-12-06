@@ -60,6 +60,7 @@ public final class SAXCLIConverter {
         NormalAlphabet na = new NormalAlphabet();
         checkSizes(SAXCLIParameters.SAX_PAA_SIZE, SAXCLIParameters.SAX_ALPHABET_SIZE,
             na.getMaxSize());
+        checkWindowAndPaa(SAXCLIParameters.SAX_WINDOW_SIZE, SAXCLIParameters.SAX_PAA_SIZE);
         // and a missing input or an unwritable output before reading or writing anything
         CLIFiles.checkInput(SAXCLIParameters.IN_FILE);
         CLIFiles.checkOutput(SAXCLIParameters.OUT_FILE, "output file");
@@ -163,6 +164,25 @@ public final class SAXCLIConverter {
     if (alphabetSize < 2 || alphabetSize > maxAlphabetSize) {
       throw new IllegalArgumentException(
           "alphabet size must be between 2 and " + maxAlphabetSize + ", got " + alphabetSize);
+    }
+  }
+
+  /**
+   * Checks the window size and that the PAA size fits in it. -w 0, or a PAA size above the
+   * window size, failed in the PAA step with "PAA size can't be greater than the timeseries
+   * size" and a stack trace.
+   *
+   * @param windowSize the sliding window size.
+   * @param paaSize the PAA size, already checked to be > 0.
+   * @throws IllegalArgumentException if the window size is below 1 or below the PAA size.
+   */
+  static void checkWindowAndPaa(int windowSize, int paaSize) {
+    if (windowSize < 1) {
+      throw new IllegalArgumentException("window size must be > 0, got " + windowSize);
+    }
+    if (paaSize > windowSize) {
+      throw new IllegalArgumentException("PAA size must be between 1 and the window size ("
+          + windowSize + "), got " + paaSize);
     }
   }
 

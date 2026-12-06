@@ -108,15 +108,24 @@ public class TestTSProcessor {
         tsp.normOne(new double[] { 3.0, 1.0, 5.0, 4.0 }), 0.0);
   }
 
-  /** A constant series has no range: zeros (before, a positive one gave ones). NaN stays NaN. */
+  /**
+   * A constant series has no range: zeros (before, a positive one gave ones). NaN always stays
+   * NaN, also when the other values have no range or there are none.
+   */
   @Test
   public void testNormOneConstantAndNaN() {
+    final double nan = Double.NaN;
     assertArrayEquals(new double[3], tsp.normOne(new double[] { 2.5, 2.5, 2.5 }), 0.0);
     assertArrayEquals(new double[2], tsp.normOne(new double[] { -4.0, -4.0 }), 0.0);
+    assertArrayEquals(new double[1], tsp.normOne(new double[] { 7.0 }), 0.0);
     assertArrayEquals(new double[0], tsp.normOne(new double[0]), 0.0);
-    assertArrayEquals(new double[] { 0.0, Double.NaN, 1.0 },
-        tsp.normOne(new double[] { 1.0, Double.NaN, 3.0 }), 0.0);
-    assertArrayEquals(new double[2], tsp.normOne(new double[] { Double.NaN, Double.NaN }), 0.0);
+    assertArrayEquals(new double[] { 0.0, nan, 1.0 }, tsp.normOne(new double[] { 1.0, nan, 3.0 }),
+        0.0);
+    assertArrayEquals(new double[] { 0.0, nan, 0.0 }, tsp.normOne(new double[] { 1.0, nan, 1.0 }),
+        0.0);
+    assertArrayEquals(new double[] { nan, 0.0 }, tsp.normOne(new double[] { nan, 5.0 }), 0.0);
+    assertArrayEquals(new double[] { 0.0, nan }, tsp.normOne(new double[] { 5.0, nan }), 0.0);
+    assertArrayEquals(new double[] { nan, nan }, tsp.normOne(new double[] { nan, nan }), 0.0);
   }
 
   /**
