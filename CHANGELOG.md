@@ -95,7 +95,7 @@ history kept in the README.
   every release from 1.0.2 (a6be944, 2015-10-09, which removed that cap) to 2.0.3 throws. The
   registry's size hint is now at most the series length. On a 300-point random walk at w = 10,
   PAA 4, alphabet 4, both counts now return the 24 discords there are, as brute force does. A
-  negative count still throws the capacity error, as before.
+  count of 0 or below is now rejected; see "A discord count below 1 is rejected" under Changed.
 - **EMMA ran out of memory at larger PAA and alphabet sizes (SAXA2-1):** `series2EMMAMotifs`
   sized its bucket map as `(int) Math.pow(paaSize, alphabetSize)`. Each window adds at most one
   bucket, and the exponent was swapped besides (the number of words is `alphabetSize^paaSize`).
@@ -125,6 +125,26 @@ history kept in the README.
   match. For example, on `ecg0606_1.csv` (first 600 points) with w = 120, PAA 4, alphabet 20
   and range 1.0, the motif was window 51 with its match at 199, and is now window 11 with
   456. No EMMA result with two or more matches changed.
+- **MINDIST tables are computed from the cuts (ruling of 2026-12-06):**
+  `NormalAlphabet.getDistanceMatrix(a)` returned tables of 6-decimal literals, the same in every
+  release from 0.1.0 to 2.0.3 (checked on seven Central jars; they date from the first commit
+  with code, 83eee75). 1,084 of the 2,869 entries lay above the gap between the cuts they stand
+  for, by up to 5.0e-7, so `SAXProcessor.saxMinDist` could exceed the distance it lower-bounds.
+  At alphabet 4, the largest value below the first cut (letter `a`) and 0 (letter `c`) are
+  0.67448975019608171 apart, and the table gave 0.67449. The tables are now computed from the
+  cuts when the class loads: 0 for equal or adjacent letters, otherwise
+  `cuts[max(i, j) - 1] - cuts[min(i, j)]`. `scripts/NormalCuts.py --distances` prints the same
+  values, and the squares of all 2,869 equal jmotif-R's `sax_distance_matrix`, which holds
+  squares, bit for bit. **Results change:** 2,280 entries move, by up to 5.0e-7 (3.7e-6
+  relative), at about the 6th significant digit: 1,196 up and 1,084 down; the 589 zeros stay.
+  `saxMinDist` moves with them. EMMA skips a bucket whose MINDIST to the candidate exceeds the
+  range, so the old tables could drop a true match whose distance lay just inside the range, by
+  at most 5.0e-7 times the square root of the window length. For example, on a 20-point series
+  of two piecewise-constant windows at w = 10, PAA 5, alphabet 15 and range 0.6941515674, the
+  windows are 0.6941511348 apart and the old MINDIST was 0.694152: EMMA found no motif and now
+  finds window 0 with its match at 10. VALIDEMMA No other method of the library uses the
+  tables: SAX words, numerosity reduction, the discord searches and the approximation
+  distances (which measure against the central lines) do not change.
 
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the
@@ -280,8 +300,11 @@ history kept in the README.
   imputing. The message names the first one and its 0-based index: `series must be finite, got
   Inf at index 20` (or `-Inf`). The new `TSProcessor.checkFinite` does the check. The three
   command-line tools print the message as one `Error:` line with the usage, exit -10 (246 on
-  Linux) and write nothing; there the index counts the values read, so a line the reader skips
-  (a value that does not parse, such as `inf`) is not counted. Releases accepted infinite
+  Linux) and write nothing. In `SAXCLIConverter` and `TSBitmapPrinter` the index counts the
+  values read, so a line the reader skips (a value that does not parse, such as `inf`) is not
+  counted. `UCRdataBitmapPrinter` reads each row as one series: the index counts within the
+  row, the message does not name the row, and a value that does not parse ends the run with
+  `Error: For input string: "inf"` (exit -10, 246 on Linux), as it did before. Releases accepted infinite
   values. For `x[i] = i + 2 * Math.sin(i)`, i = 0 to 39, with `x[20] = +Infinity`, w = 10,
   PAA 4, alphabet 4, the windows that hold it (11 to 20) gave `aaaa` in every release from
   0.9.0 to 2.0.3 (older releases have another API and were not run) and `cccc` (zeros) on
@@ -294,25 +317,36 @@ history kept in the README.
   `TestNormalAlphabetCuts` pins their bits. Every release from 0.1.0 to 2.0.3 has the same
   cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`, `±0.6744898`, up to 5.0e-8
   from the quantile) and 15 digits for sizes 5 to 20 (up to 4.9e-15); 164 of the 190 values
-  change. The MINDIST tables (`getDistanceMatrix`) keep their 6-digit values. **Results
+  change. The MINDIST tables (`getDistanceMatrix`) now follow these cuts; see "MINDIST tables
+  are computed from the cuts" under Fixed. **Results
   change** in rare windows: a letter changes where a PAA value lies between the old and the
   new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
   has a PAA value of 0.6744897630426008, above the new cut 0.67448975019608171 and below the
   old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
-  windows of the repository's test series (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) found
-  3 such letters, all at alphabet 4 in `300_signal1.txt`. The 60 command-line runs and the
+  windows (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) over six series (`ecg0606_1.csv`,
+  `TEK14.txt`, `TEK16.txt`, `TEK17.txt`, `asys40.txt`, `ann_gun_CentroidA1.csv`) and the first
+  50,000 of the 536,976 points of `300_signal1.txt` found 3 such letters, all at alphabet 4 in
+  that prefix of `300_signal1.txt`. The 60 command-line runs and the
   2,940 API calls of the comparison in the EMMA tie entry above gave the same words as before.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
   1.0 (position 10), 5.0 (20) and 3.0 (30), `getMinDistance()` gave 5.0 and `getTopHits(1)`
-  the record at 10, in every release from 0.1.0 to 2.0.3 (the code dates from the first commit,
-  83eee75, 2015-02-23). `getMinDistance()` now returns the smallest distance (1.0) and
+  the record at 10, in every release from 0.1.0 to 2.0.3 (the code dates from the first commit
+  with code, 83eee75, 2015-02-23). `getMinDistance()` now returns the smallest distance (1.0) and
   `getTopHits(n)` the `n` largest, largest first (`getTopHits(2)`: 20, then 30). A count at or
   above the size still returns every record. **Callers outside this library that use either
   method get different values;** no caller in GI, GrammarViz, sax-vsm or jmotif-conformance
   uses them. To keep the old values, take the distance of `get(0)` for the largest, or the
   last `n` records of the iteration for the `n` smallest.
+- **A discord count below 1 is rejected (ruling of 2026-12-06):**
+  `BruteForceDiscordImplementation.series2BruteForceDiscords` and both
+  `HOTSAXImplementation.series2Discords` throw `IllegalArgumentException` (`number of discords
+  must be > 0, got 0`) for a count of 0 or below, after the threshold check and before the
+  series is checked. In 2.0.3 and on master before this change brute force returned no discords
+  for such a count; HOT-SAX returned none for 0 and threw `IllegalArgumentException: Illegal
+  initial capacity: -10` for -1 at w = 10 (its visit registry was sized as the window times the
+  count). **Callers that pass 0 now get an exception** instead of an empty result.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`
@@ -332,6 +366,19 @@ history kept in the README.
   Docs it reports the 5 errors, which `none` hid. `failOnError` is now `true` (it was
   `false`), so a doc error fails the release build: `mvn -Prelease -DskipTests javadoc:jar`
   succeeds at this version and fails with that `HeatChart.java`.
+- **No benchmarks in the jar (ruling of 2026-12-06):** the package `net.seninp.jmotif.sax.tinker`
+  (benchmarks and converters with `main` methods: `BenchmarkMotifDiscovery`,
+  `DiscordDiscoveryPerformanceNew`, `MoviePrinter` and five more) moved from the library to the
+  test sources. The jars from 0.9.0 (9cb8747) to 2.0.3 carried it (six checked on Central). No
+  class of the library or its command-line tools uses it, nor do GI, GrammarViz, sax-vsm or jmotif-conformance. jfreechart,
+  which only `MoviePrinter` used, is now a test dependency: the published POM no longer lists it
+  (it was optional, so no project received it from this one), and the jar with dependencies
+  (`-Psingle`) no longer bundles it, 217 entries instead of 1,008 and 0.5 MB instead of 3.9 MB.
+  jcommander stays a dependency: the command-line tools in the jar need it.
+- **The jar carries the license:** `META-INF/LICENSE` holds the GPL v2 text of `LICENSE.txt`.
+  The seven Central jars checked, 0.1.0 to 2.0.3, have no license file. The name is not
+  `LICENSE.txt` because slf4j-api ships `META-INF/LICENSE.txt`, and in the jar with
+  dependencies its MIT text replaced ours.
 
 ### Docs
 - **`mvn javadoc:javadoc` passes:** it failed with 5 doclint errors in the vendored
@@ -342,6 +389,11 @@ history kept in the README.
   the threshold, or with a NaN standard deviation, is measured as zeros and still counts in the
   average: it adds 0 to the PAA distance, and for an even alphabet size it adds the central line
   of the letter that holds 0 to the alphabet distance (0.674 for size 2).
+- **`@throws` of the `SAXProcessor` entry points:** `ts2string`, `ts2saxByChunking`,
+  `ts2saxViaWindow`, `ts2saxViaWindowGlobalZNorm`, `ts2saxViaWindowSkipping`,
+  `approximationDistancePAA`, `approximationDistanceAlphabet` and `ts2Shingles` now list the
+  `IllegalArgumentException` for a series that holds an infinity or only NaN, as the discord
+  and motif searches do; they listed only the threshold.
 
 ## [2.0.3] — 2026-12-03
 

@@ -20,6 +20,20 @@ public class DiscordRecords implements Iterable<DiscordRecord> {
    */
   public static final double DISCORD_TOLERANCE = 1e-9;
 
+  /**
+   * Checks the number of discords asked for. Brute force and HOT-SAX call it before any other
+   * work but the threshold check.
+   *
+   * @param discordsNumber the number of discords asked for.
+   * @throws IllegalArgumentException if the number is 0 or negative.
+   */
+  static void checkDiscordsNumber(int discordsNumber) {
+    if (discordsNumber < 1) {
+      throw new IllegalArgumentException(
+          "number of discords must be > 0, got " + discordsNumber);
+    }
+  }
+
   /** Storage container. */
   private final SortedArrayList<DiscordRecord> discords;
 

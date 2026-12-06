@@ -16,6 +16,7 @@
     <maven-jxr-plugin.version>3.6.0</maven-jxr-plugin.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <maven-jacoco-plugin.version>0.8.16</maven-jacoco-plugin.version>
+    <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
     <gpg.keyname>2EAECBE3B77F5D0A55278EC1B5E0F3D37C8A1537</gpg.keyname>
   </properties>
 
@@ -36,11 +37,12 @@
       <artifactId>jcommander</artifactId>
       <version>1.82</version>
     </dependency>
+    <!-- only the benchmarks under src/test/java/net/seninp/jmotif/sax/tinker use it -->
     <dependency>
       <groupId>org.jfree</groupId>
       <artifactId>jfreechart</artifactId>
       <version>1.5.6</version>
-      <optional>true</optional>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
@@ -115,13 +117,35 @@
         </configuration>
       </plugin>
 
+      <!-- The jar carries the license as META-INF/LICENSE. Not META-INF/LICENSE.txt: slf4j-api
+           ships a file of that name, and the jar-with-dependencies would keep only one. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>${maven-antrun-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>license-in-jar</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <copy file="${project.basedir}/LICENSE.txt"
+                  tofile="${project.build.outputDirectory}/META-INF/LICENSE" />
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
         <version>${maven-jacoco-plugin.version}</version>
         <configuration>
           <excludes>
-            <exclude>**/tinker/**</exclude>
             <exclude>**/cbf/**</exclude>
             <exclude>**/bitmap/**</exclude>
             <exclude>**/SAXCLI*.*</exclude>
