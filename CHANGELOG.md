@@ -264,6 +264,17 @@ history kept in the README.
   windows of the repository's test series (w 10 to 200, PAA 2 to 10, alphabets 3 to 20) found
   3 such letters, all at alphabet 4 in `300_signal1.txt`. The 60 command-line runs and the
   2,940 API calls of the comparison in the EMMA entry above gave the same words as before.
+- **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
+  are kept largest distance first, and `getMinDistance()` returned the first one's distance,
+  the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
+  1.0 (position 10), 5.0 (20) and 3.0 (30), `getMinDistance()` gave 5.0 and `getTopHits(1)`
+  the record at 10, in every release from 0.1.0 to 2.0.3 (the code dates from the first commit,
+  83eee75, 2015-02-23). `getMinDistance()` now returns the smallest distance (1.0) and
+  `getTopHits(n)` the `n` largest, largest first (`getTopHits(2)`: 20, then 30). A count at or
+  above the size still returns every record. **Callers outside this library that use either
+  method get different values;** no caller in GI, GrammarViz, sax-vsm or jmotif-conformance
+  uses them. To keep the old values, take the distance of `get(0)` for the largest, or the
+  last `n` records of the iteration for the `n` smallest.
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

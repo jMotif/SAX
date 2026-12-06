@@ -40,7 +40,8 @@ public class DiscordRecords implements Iterable<DiscordRecord> {
   }
 
   /**
-   * Returns the number of the top hits.
+   * Returns the top hits: the discords with the largest nearest-neighbour distances, the largest
+   * first.
    * 
    * @param num The number of instances to return. If the number larger than the storage size -
    * returns the storage as is.
@@ -50,19 +51,17 @@ public class DiscordRecords implements Iterable<DiscordRecord> {
     if (num >= this.discords.size()) {
       return this.discords;
     }
-    List<DiscordRecord> res = this.discords.subList(this.discords.size() - num,
-        this.discords.size());
-    return res;
+    return this.discords.subList(0, num);
   }
 
   /**
    * Get the minimal distance found among all instances in the collection.
    * 
-   * @return The minimal distance found among all instances in the collection.
+   * @return The smallest nearest-neighbour distance in the collection, -1 if it is empty.
    */
   public double getMinDistance() {
     if (this.discords.size() > 0) {
-      return discords.get(0).getNNDistance();
+      return discords.get(this.discords.size() - 1).getNNDistance();
     }
     return -1D;
   }

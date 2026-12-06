@@ -69,7 +69,9 @@ public class TestDiscordRecords {
     assertNotNull("test to string", ds.toString());
     List<DiscordRecord> topHits = ds.getTopHits(2);
     assertEquals("Test constructor", 2, topHits.size());
-    assertSame("Test constructor", discord2, topHits.get(0));
+    // the two largest of 0.11, 0.21, 0.31, 0.41, the largest first
+    assertSame("Test constructor", discord4, topHits.get(0));
+    assertSame("Test constructor", discord3, topHits.get(1));
 
   }
 
@@ -99,7 +101,26 @@ public class TestDiscordRecords {
     ds.add(discord1);
     ds.add(discord2);
     ds.add(discord3);
-    assertEquals("Test constructor", ds3Dist, ds.getMinDistance(), precision);
+    assertEquals("Test constructor", ds1Dist, ds.getMinDistance(), precision);
+  }
+
+  /**
+   * getMinDistance is the smallest distance and getTopHits(n) the n largest, whatever the
+   * insertion order. Releases up to 2.0.3 returned the largest distance and the n smallest.
+   */
+  @Test
+  public void testMinDistanceAndTopHitsOrder() {
+    DiscordRecords ds = new DiscordRecords();
+    ds.add(new DiscordRecord(10, 1.0D));
+    ds.add(new DiscordRecord(20, 5.0D));
+    ds.add(new DiscordRecord(30, 3.0D));
+    assertEquals(1.0D, ds.getMinDistance(), 0D);
+    List<DiscordRecord> top = ds.getTopHits(2);
+    assertEquals(2, top.size());
+    assertEquals(20, top.get(0).getPosition());
+    assertEquals(30, top.get(1).getPosition());
+    assertEquals(20, ds.getTopHits(1).get(0).getPosition());
+    assertEquals(3, ds.getTopHits(3).size());
   }
 
   /**
