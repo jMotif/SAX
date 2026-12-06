@@ -9,26 +9,28 @@ history kept in the README.
 
 ### Results change
 - **Standard deviation:** `TSProcessor.stDev` and HOT-SAX use a corrected two-pass formula. A
-  flat window, or one holding NaN or an infinity, now z-normalizes to zeros (middle letters),
-  not NaN (first letters); other SDs move in the last digits (#45).
+  flat window whose SD came out NaN (a constant 7.7 at most lengths, for example), or a
+  window holding NaN or an infinity, now z-normalizes to zeros (middle letters), not NaN
+  (first letters); other SDs move by up to 1.8e-9 relative (#45).
 - **Approximation distances:** `approximationDistancePAA` and `approximationDistanceAlphabet`
   measure a window below the threshold as zeros, as the SAX words do; distances on such
-  windows change, mostly downward (#47).
+  windows change, almost always downward (#47).
 - **Breakpoints:** `NormalAlphabet.getCuts` returns the correctly rounded normal quantiles. A
   letter changes where a PAA value lies between an old and a new cut: 3 letters in 1.7
   million windows searched. The master branches of jmotif-R and saxpy as of 2026-12-06
   (jmotif-R 33a7046, saxpy 5e78de4; not yet released) hard-code the same doubles (#53, #55).
 - **Central lines and MINDIST tables:** `getCentralCuts` returns the correctly rounded
   quantiles, so `approximationDistanceAlphabet` moves by about 1e-15. `getDistanceMatrix` is
-  computed from the cuts, as jmotif-R's `sax_distance_matrix` is; its entries move by up to
-  5.0e-7, and `saxMinDist` and EMMA's pruning with them (#54, #55).
+  computed from the cuts (jmotif-R's `sax_distance_matrix` holds the squares of the same
+  values); most entries move, by up to 5.0e-7, and `saxMinDist` and EMMA's pruning with them
+  (#54, #55).
 - **NaN values are imputed** by linear interpolation, with the expression jmotif-R and saxpy
   use, in the `SAXProcessor` conversions, the searches and `ParallelSAXImplementation`.
   Callers of `znorm`, `paa`, the other `TSProcessor` helpers or `SAXWorker` must call
   `TSProcessor.interpolateNaN` first (#52).
-- **Discord tolerance:** brute force and HOT-SAX stop before a discord with a nearest-neighbour
-  distance below `DISCORD_TOLERANCE` (1e-9), as jmotif-R and saxpy do, and log one INFO line
-  (#52).
+- **Discord tolerance:** brute force and HOT-SAX stop before a discord with a
+  nearest-neighbour distance below `DISCORD_TOLERANCE` (1e-9), as jmotif-R and saxpy do, and
+  log one INFO line (#52).
 - **EMMA ties** between single matches go to the lowest position (#53).
 - **`TSProcessor.normOne`** scales to `(x - min) / (max - min)`; it divided by the maximum. A
   constant series gives zeros (#56).
@@ -37,24 +39,25 @@ history kept in the README.
 - **The z-normalization threshold** must be finite and > 0: 0, a negative value, NaN and
   `+Infinity` throw `IllegalArgumentException`. Pass a small value such as 0.01 (#46, #52).
 - **Infinite values** in a series, an imputed value that overflows, and a series of NaN only
-  throw `IllegalArgumentException` (#52, #53, #55).
+  throw `IllegalArgumentException` in every method that imputes (#52, #53, #55).
 - **Discord searches:** brute force and both `HOTSAXImplementation.series2Discords` throw
   `IllegalArgumentException` for a window below 1 or longer than the series, and for a
   discord count below 1. Callers that caught `SAXException` for a bad window must catch
   `IllegalArgumentException` (#45, #54, #58).
 - **Other inputs:** `ts2saxViaWindowGlobalZNorm` and `ts2saxViaWindowSkipping` throw
   `SAXException` for a window longer than the series, and `TSProcessor.paa` for a PAA size
-  below 1; `ts2String` and `num2char` throw `IllegalArgumentException` for 26 or more cuts
-  (#51). `HeatChart.saveToFile` throws `IOException` for a name without a writable image
-  extension (#56).
+  below 1; `ts2String` and `num2char(double, double[])` throw `IllegalArgumentException` for
+  26 or more cuts (#51). `HeatChart.saveToFile` throws `IOException` for a name without a
+  writable image extension (#56).
 - **Command-line tools:** `SAXCLIConverter`, `TSBitmapPrinter` and `UCRdataBitmapPrinter`
   print one `Error:` line and exit -10 (246 on Linux), writing nothing, for an unknown
-  option, a stray argument, a missing required option, a bad option value or input value, a
-  file they cannot read or write, and an empty UCR file. Before, they ran on defaults or
-  ended in a stack trace (#46, #48, #51, #52, #56, #58).
-- **Shingle cap:** the bitmap printers refuse alphabet size ^ shingle size above 2^24. At the
-  cap `TSBitmapPrinter` needs about `-Xmx4g`; `UCRdataBitmapPrinter` needs more, and a file
-  with many series can need a larger `-Xmx` (#58).
+  option, a stray argument, a missing required option, a bad option value, an infinite value
+  in the data, a file they cannot read or write, and an empty UCR file. Before, they ignored
+  the problem or ran with the bad value and exited 0, or ended in a stack trace (#46, #48,
+  #51, #52, #53, #56, #58).
+- **Shingle cap:** the bitmap printers refuse alphabet size ^ shingle size above 2^24. For
+  the largest accepted values `TSBitmapPrinter` needs about `-Xmx4g`; `UCRdataBitmapPrinter`
+  needs more, and a file with many series can need a larger `-Xmx` (#58).
 
 ### Interface changes
 - **`DiscordRecords.getMinDistance()`** returns the smallest distance and **`getTopHits(n)`**
@@ -65,18 +68,24 @@ history kept in the README.
   argument that starts with `@` is taken literally, not as an argument file; `--help` and
   `-h` print the usage and exit 0 (#48, #51, #52).
 - **jcommander is optional** in the published POM. Projects that run the command-line tools
-  from this library as a dependency must declare `com.beust:jcommander` (#54).
+  from this library as a dependency must declare `com.beust:jcommander`; the jar with
+  dependencies still bundles it (#54).
+- **Public command-line support:** the classes `CLIFiles` and `UnknownArgumentValidator` and
+  the field `SAXCLIParameters.help` are new (#48, #56).
 - **jfreechart is a test dependency,** and the benchmarks in `net.seninp.jmotif.sax.tinker`
   moved to the test sources (#54).
 
 ### Fixes
 - **Brute-force discords:** a window with no non-overlapping neighbour is skipped, not
   reported at `Double.MAX_VALUE`, so short series give fewer discords or none (#45).
-- **Brute-force motifs** with no match give an empty motif at -1, not `NullPointerException` (#45).
-- **`TSProcessor.max`/`min`, `UCRUtils.datasetStats`** are right for all-negative series; `max`
+- **Brute-force motifs** with no match give an empty motif at -1, not `NullPointerException`
+  (#45).
+- **`TSProcessor.max` and `UCRUtils.datasetStats`** are right for all-negative series; `max`
   and `min` of an empty array give negative and positive infinity (#45).
-- **`ParallelSAXImplementation.process`** with 0 threads runs sequentially (#45).
-- **`ts2saxByChunking`** positions no longer overflow `int` on long series (#51).
+- **`ParallelSAXImplementation.process`** with fewer than 2 threads runs sequentially; 0
+  threw `ArithmeticException` (#45).
+- **`ts2saxByChunking`** positions no longer overflow `int` on long series with large PAA
+  sizes (#51).
 - **HOT-SAX** no longer overflows its registry size for a large discord count (#53).
 - **EMMA** no longer runs out of memory at larger PAA and alphabet sizes (#53).
 
