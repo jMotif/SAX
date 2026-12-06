@@ -7,6 +7,9 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Other
+- **Version:** master is `2.1.1-SNAPSHOT`.
+
 ## [2.1.0] — 2026-12-06
 
 ### Results change
