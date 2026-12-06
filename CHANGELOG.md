@@ -359,7 +359,8 @@ history kept in the README.
   `ann_gun_CentroidA1.csv`, the first 800 points of `300_signal1.txt` and four seeded random
   walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2 to 20), 532 values changed, by at most
   7.2e-16 (0.1204690771644563 became 0.12046907716445558, a random walk with w 30, PAA 4,
-  alphabet 8), or 7.0e-15 relative. GI's rule pruning calls this method.
+  alphabet 8), or 7.0e-15 relative. GI's rule pruning calls this method, and GrammarViz's
+  parameter sampler reaches it through GI.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances
