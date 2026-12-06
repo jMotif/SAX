@@ -51,10 +51,11 @@ history kept in the README.
   writable image extension (#56).
 - **Command-line tools:** `SAXCLIConverter`, `TSBitmapPrinter` and `UCRdataBitmapPrinter`
   print one `Error:` line and exit -10 (246 on Linux), writing nothing, for an unknown
-  option, a stray argument, a missing required option, a bad option value, an infinite value
-  in the data, a file they cannot read or write, and an empty UCR file. Before, they ignored
-  the problem or ran with the bad value and exited 0, or ended in a stack trace (#46, #48,
-  #51, #52, #53, #56, #58).
+  option, a stray argument, a missing required option, a bad option value, a bad value in
+  the data (infinite, not a number, all NaN, or an imputed value that overflows), a file they
+  cannot read or write, and an empty UCR file. Before, they ignored the problem or ran with
+  the bad value and exited 0, or ended in a stack trace (#46, #48, #51, #52, #53, #55, #56,
+  #58).
 - **Shingle cap:** the bitmap printers refuse alphabet size ^ shingle size above 2^24. For
   the largest accepted values `TSBitmapPrinter` needs about `-Xmx4g`; `UCRdataBitmapPrinter`
   needs more, and a file with many series can need a larger `-Xmx` (#58).
