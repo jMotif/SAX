@@ -31,16 +31,20 @@
       <version>1.6.8</version>
       <scope>test</scope>
     </dependency>
+    <!-- only the command-line tools use it; projects that run them from this jar as a dependency
+         declare it themselves -->
     <dependency>
       <groupId>com.beust</groupId>
       <artifactId>jcommander</artifactId>
       <version>1.82</version>
+      <optional>true</optional>
     </dependency>
+    <!-- only the benchmarks under src/test/java/net/seninp/jmotif/sax/tinker use it -->
     <dependency>
       <groupId>org.jfree</groupId>
       <artifactId>jfreechart</artifactId>
       <version>1.5.6</version>
-      <optional>true</optional>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
@@ -94,6 +98,19 @@
 
   <build>
     <sourceDirectory>src/main/java</sourceDirectory>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the license, as META-INF/LICENSE in the jar -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+        <targetPath>META-INF</targetPath>
+      </resource>
+    </resources>
     <plugins>
 
       <plugin>
@@ -121,7 +138,6 @@
         <version>${maven-jacoco-plugin.version}</version>
         <configuration>
           <excludes>
-            <exclude>**/tinker/**</exclude>
             <exclude>**/cbf/**</exclude>
             <exclude>**/bitmap/**</exclude>
             <exclude>**/SAXCLI*.*</exclude>
