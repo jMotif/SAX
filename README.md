@@ -2,9 +2,9 @@
 [![build](https://github.com/jMotif/SAX/actions/workflows/maven.yml/badge.svg)](https://github.com/jMotif/SAX/actions/workflows/maven.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/net.seninp/jmotif-sax)](https://central.sonatype.com/artifact/net.seninp/jmotif-sax)
 [![coverage](https://codecov.io/github/jMotif/SAX/graph/badge.svg?branch=master)](https://codecov.io/github/jMotif/SAX?branch=master)
-[![License](https://img.shields.io/github/license/jMotif/SAX)](LICENSE.txt)
+[![License](https://img.shields.io/github/license/jMotif/SAX)](LICENSE)
 
-A Java library that converts time series into strings with Symbolic Aggregate approXimation (SAX) [1] and builds on that representation: EMMA motif discovery [2], HOT-SAX discord (anomaly) discovery [3], and time series bitmaps [4]. It is released under [GPL v2.0](LICENSE.txt).
+A Java library that converts time series into strings with Symbolic Aggregate approXimation (SAX) [1] and builds on that representation: EMMA motif discovery [2], HOT-SAX discord (anomaly) discovery [3], and time series bitmaps [4]. It is released under [GPL v2.0](LICENSE).
 
 **Also in:** R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/)) — related: [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src), [conformance tests](https://github.com/jMotif/jmotif-conformance)
 
@@ -23,6 +23,11 @@ From Maven Central (also on [GitHub Packages](https://github.com/jMotif/SAX/pack
 Gradle: `implementation("net.seninp:jmotif-sax:2.0.3")`
 
 Requires Java 21 or newer.
+
+After 2.0.3 the dependency no longer brings [JCommander](https://jcommander.org/), which only the
+command-line tools (`SAXCLIConverter`, `TSBitmapPrinter`, `UCRdataBitmapPrinter`) use. To run them
+from your own classpath, add `com.beust:jcommander:1.82` to it. The executable jar (see Building)
+includes JCommander.
 
 ## SAX in a nutshell
 

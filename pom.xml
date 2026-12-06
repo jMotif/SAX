@@ -16,7 +16,6 @@
     <maven-jxr-plugin.version>3.6.0</maven-jxr-plugin.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <maven-jacoco-plugin.version>0.8.16</maven-jacoco-plugin.version>
-    <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
     <gpg.keyname>2EAECBE3B77F5D0A55278EC1B5E0F3D37C8A1537</gpg.keyname>
   </properties>
 
@@ -32,10 +31,13 @@
       <version>1.6.8</version>
       <scope>test</scope>
     </dependency>
+    <!-- only the command-line tools use it; projects that run them from this jar as a dependency
+         declare it themselves -->
     <dependency>
       <groupId>com.beust</groupId>
       <artifactId>jcommander</artifactId>
       <version>1.82</version>
+      <optional>true</optional>
     </dependency>
     <!-- only the benchmarks under src/test/java/net/seninp/jmotif/sax/tinker use it -->
     <dependency>
@@ -96,6 +98,19 @@
 
   <build>
     <sourceDirectory>src/main/java</sourceDirectory>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- the license, as META-INF/LICENSE in the jar -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+        <targetPath>META-INF</targetPath>
+      </resource>
+    </resources>
     <plugins>
 
       <plugin>
@@ -115,29 +130,6 @@
           <argLine>${argLine} -Xms512m -Xmx1024m</argLine>
           <excludedGroups>net.seninp.jmotif.SlowTests</excludedGroups>
         </configuration>
-      </plugin>
-
-      <!-- The jar carries the license as META-INF/LICENSE. Not META-INF/LICENSE.txt: slf4j-api
-           ships a file of that name, and the jar-with-dependencies would keep only one. -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-antrun-plugin</artifactId>
-        <version>${maven-antrun-plugin.version}</version>
-        <executions>
-          <execution>
-            <id>license-in-jar</id>
-            <phase>process-resources</phase>
-            <goals>
-              <goal>run</goal>
-            </goals>
-            <configuration>
-              <target>
-                <copy file="${project.basedir}/LICENSE.txt"
-                  tofile="${project.build.outputDirectory}/META-INF/LICENSE" />
-              </target>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
 
       <plugin>

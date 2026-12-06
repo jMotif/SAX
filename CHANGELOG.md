@@ -374,11 +374,18 @@ history kept in the README.
   which only `MoviePrinter` used, is now a test dependency: the published POM no longer lists it
   (it was optional, so no project received it from this one), and the jar with dependencies
   (`-Psingle`) no longer bundles it, 217 entries instead of 1,008 and 0.5 MB instead of 3.9 MB.
-  jcommander stays a dependency: the command-line tools in the jar need it.
-- **The jar carries the license:** `META-INF/LICENSE` holds the GPL v2 text of `LICENSE.txt`.
-  The seven Central jars checked, 0.1.0 to 2.0.3, have no license file. The name is not
-  `LICENSE.txt` because slf4j-api ships `META-INF/LICENSE.txt`, and in the jar with
-  dependencies its MIT text replaced ours.
+- **jcommander is optional (ruling of 2026-12-06):** only the command-line tools
+  (`SAXCLIConverter`, `TSBitmapPrinter`, `UCRdataBitmapPrinter` and their parameter classes) use
+  it, so the published POM now marks it `<optional>`, as jfreechart was. **Projects that use
+  this library as a dependency and run the command-line tools from it must declare
+  `com.beust:jcommander` themselves;** without it the tools end in `NoClassDefFoundError`. GI,
+  GrammarViz and sax-vsm already declare it. The library API does not need it, and the jar with
+  dependencies (`-Psingle`) still bundles it.
+- **The jar carries the license (ruling of 2026-12-06):** the license file is renamed from
+  `LICENSE.txt` to `LICENSE`, and the build copies it into the jar as `META-INF/LICENSE`. The
+  seven Central jars checked, 0.1.0 to 2.0.3, have no license file. The jar with dependencies
+  keeps it beside slf4j-api's `META-INF/LICENSE.txt`; no other dependency ships a
+  `META-INF/LICENSE`.
 
 ### Docs
 - **`mvn javadoc:javadoc` passes:** it failed with 5 doclint errors in the vendored
