@@ -312,15 +312,18 @@ history kept in the README.
   imputation (`{Inf, NaN, 3}` gave `{Inf, NaN, 3}`). **Callers that pass infinite values now
   get an exception;** replace them first, for example with NaN, which is imputed.
 - **An imputed value that overflows is rejected (ruling of 2026-12-06):** `interpolateNaN`, and
-  through it every method that imputes and the three command-line tools, now throws the same
-  `IllegalArgumentException` when a filled value comes out infinite, naming the filled position:
-  `{Double.MAX_VALUE, NaN, -Double.MAX_VALUE}` gives `series must be finite, got -Inf at index
-  1`. The fill follows the shared expression `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)`,
+  through it every method that imputes, now throws the same `IllegalArgumentException` when a
+  filled value comes out infinite, naming the filled position: `{Double.MAX_VALUE, NaN,
+  -Double.MAX_VALUE}` gives `series must be finite, got -Inf at index 1`. The three
+  command-line tools print the message as one `Error:` line and the usage, and exit -10 (246 on
+  Linux). The fill follows the shared expression `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)`,
   so it overflows when `x[i1] - x[i0]` does, or when its product with `k - i0` does: `{0, NaN,
   NaN, NaN, 1.5e308}` gives `got Inf at index 2`, although the exact value there is 7.5e307.
   Before, the infinity passed into the series after the finite check (`{MAX, NaN, -MAX}` gave
-  `{MAX, -Infinity, -MAX}`), and its windows z-normalized to zeros. Other inputs keep their
-  bits: two seeded sets of imputation vectors (1,000 series each) hash as before.
+  `{MAX, -Infinity, -MAX}`), and its windows z-normalized to zeros. HOT-SAX alone already threw
+  the same message, because its inner `ts2saxViaWindow` call checks the imputed series. Other
+  inputs keep their bits: two seeded sets of imputation vectors (1,000 series each) hash as
+  before.
 - **Breakpoints are exact normal quantiles (rulings of 2026-12-05 and 2026-12-06):**
   `NormalAlphabet.getCuts(a)` now returns the correctly rounded quantiles `Phi^-1(k / a)`,
   k = 1 to a - 1: each cut is the double nearest the exact value, written as a
@@ -330,7 +333,7 @@ history kept in the README.
   cuts are symmetric: each negative cut is the exact negative of its mirror. Every release from
   0.1.0 to 2.0.3 has the same cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`,
   `±0.6744898`, up to 5.0e-8 from the quantile) and 15 digits for sizes 5 to 20 (up to
-  4.7e-15); 168 of the 190 values change. The MINDIST tables (`getDistanceMatrix`) now follow
+  4.8e-15); 168 of the 190 values change. The MINDIST tables (`getDistanceMatrix`) now follow
   these cuts; see "MINDIST tables are computed from the cuts" under Fixed. **Results change** in
   rare windows: a letter changes where a PAA value lies between the old and the
   new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
@@ -355,11 +358,12 @@ history kept in the README.
   literals, up to 4.9e-15 from the quantile: 186 of the 209 values change, the lines of sizes 5,
   6, 9, 11, 13, 18, 19 and 20 were not symmetric about 0, and the middle line of sizes 5 and 13
   was 2.8e-16 and of size 11 -1.4e-16; it is now exactly 0 for every odd size. **Approximation
-  distances move in the last digits:** over 608 runs (eight series, `ecg0606_1.csv`, `TEK14.txt`,
-  `ann_gun_CentroidA1.csv`, the first 800 points of `300_signal1.txt` and four seeded random
-  walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2 to 20), 532 values changed, by at most
-  7.2e-16 (0.1204690771644563 became 0.12046907716445558, a random walk with w 30, PAA 4,
-  alphabet 8), or 7.0e-15 relative. GI's rule pruning calls this method, and GrammarViz's
+  distances move in the last digits, by about 1e-15.** In 608 runs (eight series,
+  `ecg0606_1.csv`, `TEK14.txt`, `ann_gun_CentroidA1.csv`, the first 800 points of
+  `300_signal1.txt` and four seeded random walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2
+  to 20), 532 values changed. In 2,280 runs on 15 UCR training sets and 15 random walks, 2,030
+  changed, by up to 1.44e-15 (Adiac, w 20, PAA 3, alphabet 8: 0.2035163282134665 became
+  0.20351632821346505). GI's rule pruning calls this method, and GrammarViz's
   parameter sampler reaches it through GI.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,

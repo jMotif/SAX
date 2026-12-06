@@ -66,9 +66,9 @@ public class ParallelSAXImplementation {
    * @return a SAX representation of the input time series.
    * @throws SAXException if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN
-   * (NaN values are imputed first, by
-   * {@link TSProcessor#interpolateNaN(double[])}).
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN (NaN values are imputed first, by {@link
+   * TSProcessor#interpolateNaN(double[])}).
    */
   public SAXRecords process(double[] timeseries, int threadsNum, int slidingWindowSize, int paaSize,
       int alphabetSize, NumerosityReductionStrategy numRedStrategy, double normalizationThreshold)
