@@ -614,7 +614,8 @@ public class TSProcessor {
    * min), so the minimum maps to 0 and the maximum to 1. NaN values are skipped for the minimum
    * and maximum and always stay NaN. When the other values have no range (a constant series, or
    * a single value) they map to 0, as znorm maps a flat series to zeros; an all-NaN series stays
-   * all NaN, and an empty one gives an empty array. From 0.3.0 to 2.0.3 this divided by the
+   * all NaN, and an empty one gives an empty array. From 0.3.0 (the first release on Maven
+   * Central with it is 0.3.3) to 2.0.3 this divided by the
    * maximum ({-1, 2} gave [-0.5, 1.0]).
    * 
    * @param data the dataset.
