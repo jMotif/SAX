@@ -9,7 +9,8 @@ history kept in the README.
 
 ### Fixed
 - **Flat windows gave NaN (SAX-2):** `TSProcessor.stDev` used the one-pass formula
-  `sqrt((n*sum(x^2) - sum(x)^2) / n^2)`, present in every release here. On a constant
+  `sqrt((n*sum(x^2) - sum(x)^2) / n^2)` in 2.0.0 to 2.0.3; 0.1.0 to 1.2.0 divide by `n(n-1)`
+  instead (the sample SD). Every release has the same numerator. On a constant
   window the subtraction cancels, and for ordinary values it went negative: at lengths
   20 to 256, 7.7 gave NaN at 183 of 237 lengths, 3.3 at 122 and 30.4 at 91. `znorm` then
   returned all NaN (its `sd < threshold` test is false for NaN) and SAX mapped the window
@@ -36,11 +37,10 @@ history kept in the README.
   them (`TEK14.txt`, w = 128, NONE: 885429 to 887538 for the first discord). All 74
   discord positions checked on the test data are unchanged. Series with flat stretches
   get different SAX words and discords: flat windows now take part as nearest neighbours,
-  at distance sqrt(w) from any non-flat window. In a 1000-point random walk with a flat
-  stretch and `w = 100`, the second discord moved from position 801 (distance 11.104) to
-  797 (10.000).
+  at distance sqrt(w) from any non-flat window, so a discord's nearest neighbour can now be a
+  flat window.
 - **Brute-force discords on short series (SAX-1):** when `w <= n <= 3w-2` some windows
-  have no non-overlapping neighbour; since 2023 brute force reported one of them as a
+  have no non-overlapping neighbour; since 0.9.0 (2015) brute force reported one of them as a
   discord at distance `Double.MAX_VALUE` (1.797e308). It now skips them, as HOT-SAX does,
   and returns fewer discords, or none, when no other window qualifies. A series shorter
   than the window now throws `SAXException`, as HOT-SAX does; it threw a
@@ -134,8 +134,8 @@ history kept in the README.
   0.67448975019608171, and the table gave 0.67449. The tables are now computed from the
   cuts when the class loads: 0 for equal or adjacent letters, otherwise
   `cuts[max(i, j) - 1] - cuts[min(i, j)]`. `scripts/NormalCuts.py --distances` prints the same
-  values, and the squares of all 2,869 equal jmotif-R's `sax_distance_matrix`, which holds
-  squares, bit for bit. **Results change:** 2,280 entries move, by up to 5.0e-7 (3.7e-6
+  values. jmotif-R's `sax_distance_matrix` holds the squares of the same expression, and on the
+  same cuts the two tables agreed bit for bit in all 2,869 entries. **Results change:** 2,280 entries move, by up to 5.0e-7 (3.7e-6
   relative), at about the 6th significant digit: 1,196 up and 1,084 down; the 589 zeros stay.
   `saxMinDist` moves with them. EMMA skips a bucket whose MINDIST to the candidate exceeds the
   range, so the old tables could drop a true match whose distance lay just inside the range, by
@@ -176,8 +176,7 @@ history kept in the README.
   `IllegalArgumentException` from bad input, now prints one `Error:` line and the usage on
   stderr and exits with -10 (246 on Linux), without a stack trace. On master before this
   change `--threshold 0` ran and wrote output with exit 0 (flat windows got NaN and first
-  letters); with the check above alone it ended in an `IllegalArgumentException` stack
-  trace, exit 1. Two other `UCRdataBitmapPrinter` inputs that ended in a stack trace
+  letters). Two other `UCRdataBitmapPrinter` inputs that ended in a stack trace
   (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
   data with a non-numeric value (`NumberFormatException`, `Error: For input string:
   "abc"`). For an option value that does not parse, see the next entry; for the inputs
@@ -280,7 +279,8 @@ history kept in the README.
   a negative value is, by every method listed in "The z-normalization threshold must be > 0"
   above and by `--threshold` in the three command-line tools (exit -10, 246 on Linux). Every
   rejected value (0, a negative value, NaN, an infinity) gets one message,
-  `normalization threshold must be finite and > 0, got Infinity`, as in jmotif-R. The
+  `normalization threshold must be finite and > 0, got Infinity`. jmotif-R rejects the same
+  values, with its own wording (`'n_threshold' must be finite and > 0, got Inf`). The
   earlier text, `normalization threshold must be > 0, got ...`, came with the
   check in #46 (2ceac3c) after 2.0.3 and was never released: 2.0.3, the latest release,
   contains no threshold message and runs `--threshold 0` with exit 0. 2.0.3 accepted
@@ -307,19 +307,35 @@ history kept in the README.
   `Error: For input string: "inf"` (exit -10, 246 on Linux), as it did before. Releases accepted infinite
   values. For `x[i] = i + 2 * Math.sin(i)`, i = 0 to 39, with `x[20] = +Infinity`, w = 10,
   PAA 4, alphabet 4, the windows that hold it (11 to 20) gave `aaaa` in every release from
-  0.9.0 to 2.0.3 (older releases have another API and were not run) and `cccc` (zeros) on
+  0.1.0 to 2.0.3 and `cccc` (zeros) on
   master before this change; a NaN next to an infinity stayed NaN after
   imputation (`{Inf, NaN, 3}` gave `{Inf, NaN, 3}`). **Callers that pass infinite values now
   get an exception;** replace them first, for example with NaN, which is imputed.
-- **Breakpoints are exact normal quantiles (ruling of 2026-12-05):** `NormalAlphabet.getCuts(a)`
-  now returns `norm.ppf(k / a)`, k = 1 to a - 1, as scipy computes it (the doubles saxpy uses),
-  written as 17-significant-digit literals. `scripts/NormalCuts.py` generates them and
-  `TestNormalAlphabetCuts` pins their bits. Every release from 0.1.0 to 2.0.3 has the same
-  cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`, `±0.6744898`, up to 5.0e-8
-  from the quantile) and 15 digits for sizes 5 to 20 (up to 4.9e-15); 164 of the 190 values
-  change. The MINDIST tables (`getDistanceMatrix`) now follow these cuts; see "MINDIST tables
-  are computed from the cuts" under Fixed. **Results
-  change** in rare windows: a letter changes where a PAA value lies between the old and the
+- **An imputed value that overflows is rejected (ruling of 2026-12-06):** `interpolateNaN`, and
+  through it every method that imputes, now throws the same `IllegalArgumentException` when a
+  filled value comes out infinite, naming the filled position: `{Double.MAX_VALUE, NaN,
+  -Double.MAX_VALUE}` gives `series must be finite, got -Inf at index 1`. The three
+  command-line tools print the message as one `Error:` line and the usage, and exit -10 (246 on
+  Linux). The fill follows the shared expression `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)`,
+  so it overflows when `x[i1] - x[i0]` does, or when its product with `k - i0` does: `{0, NaN,
+  NaN, NaN, 1.5e308}` gives `got Inf at index 2`, although the exact value there is 7.5e307.
+  Before, the infinity passed into the series after the finite check (`{MAX, NaN, -MAX}` gave
+  `{MAX, -Infinity, -MAX}`), and its windows z-normalized to zeros. HOT-SAX alone already threw
+  the same message, because its inner `ts2saxViaWindow` call checks the imputed series. Other
+  inputs keep their bits: two seeded sets of imputation vectors (1,000 series each) hash as
+  before.
+- **Breakpoints are exact normal quantiles (rulings of 2026-12-05 and 2026-12-06):**
+  `NormalAlphabet.getCuts(a)` now returns the correctly rounded quantiles `Phi^-1(k / a)`,
+  k = 1 to a - 1: each cut is the double nearest the exact value, written as a
+  17-significant-digit literal. `scripts/NormalCuts.py` computes them with mpmath at 60 digits
+  (it used scipy's `norm.ppf`, which differs in 116 of the 190 values by up to 7 ulp), and
+  `TestNormalAlphabetCuts` pins their bits; jmotif-R and saxpy hard-code the same doubles. The
+  cuts are symmetric: each negative cut is the exact negative of its mirror. Every release from
+  0.1.0 to 2.0.3 has the same cuts: 7-digit values for alphabet sizes 3 and 4 (`±0.4307273`,
+  `±0.6744898`, up to 5.0e-8 from the quantile) and 15 digits for sizes 5 to 20 (up to
+  4.8e-15); 168 of the 190 values change. The MINDIST tables (`getDistanceMatrix`) now follow
+  these cuts; see "MINDIST tables are computed from the cuts" under Fixed. **Results change** in
+  rare windows: a letter changes where a PAA value lies between the old and the
   new cut. For example, on `300_signal1.txt` with w = 190, PAA 5 and alphabet 4, window 30635
   has a PAA value of 0.6744897630426008, above the new cut 0.67448975019608171 and below the
   old 0.6744898: `ts2saxViaWindow` gave `bcbcb` and now gives `bcbdb`. A search of 1.7 million
@@ -328,6 +344,27 @@ history kept in the README.
   50,000 of the 536,976 points of `300_signal1.txt` found 3 such letters, all at alphabet 4 in
   that prefix of `300_signal1.txt`. The 60 command-line runs and the
   2,940 API calls of the comparison in the EMMA tie entry above gave the same words as before.
+  Moving from scipy's values to the correctly rounded ones changed none of 1.47 billion letters
+  (the five series `ecg0606_1.csv`, `TEK14.txt`, `ann_gun_CentroidA1.csv`, `asys40.txt` and the
+  first 50,000 points of `300_signal1.txt`; w 10 to 200 in steps of 10, PAA 2 to 10, alphabets
+  3 to 20, every window).
+- **Central lines are exact normal quantiles (ruling of 2026-12-06):**
+  `NormalAlphabet.getCentralCuts(a)`, which only `SAXProcessor.approximationDistanceAlphabet`
+  uses, keeps its definition: for letter k = 1 to a, the quantile `Phi^-1((2k - 1) / (2a))`, the
+  median of the letter's interval under the standard normal (not the mean over it, which lies
+  further out, by up to 0.123 at the outer letters). Each line is now the double nearest the
+  exact value, from `scripts/NormalCuts.py --centers` (mpmath, 60 digits), and
+  `TestNormalAlphabetCentralCuts` pins their bits. Since 1.0.6 (2015) they were 15-digit
+  literals, up to 4.9e-15 from the quantile: 186 of the 209 values change, the lines of sizes 5,
+  6, 9, 11, 13, 18, 19 and 20 were not symmetric about 0, and the middle line of sizes 5 and 13
+  was 2.8e-16 and of size 11 -1.4e-16; it is now exactly 0 for every odd size. **Approximation
+  distances move in the last digits, by about 1e-15.** In 608 runs (eight series,
+  `ecg0606_1.csv`, `TEK14.txt`, `ann_gun_CentroidA1.csv`, the first 800 points of
+  `300_signal1.txt` and four seeded random walks; w/PAA 30/4, 50/5, 60/6 and 100/8; alphabets 2
+  to 20), 532 values changed. In 2,280 runs on 15 UCR training sets and 15 random walks, 2,030
+  changed, by up to 1.44e-15 (Adiac, w 20, PAA 3, alphabet 8: 0.2035163282134665 became
+  0.20351632821346505). GI's rule pruning calls this method, and GrammarViz's
+  parameter sampler reaches it through GI.
 - **`DiscordRecords.getMinDistance()` and `getTopHits(n)` (ruling of 2026-12-05):** the records
   are kept largest distance first, and `getMinDistance()` returned the first one's distance,
   the largest, while `getTopHits(n)` returned the last `n`, the `n` smallest. With distances

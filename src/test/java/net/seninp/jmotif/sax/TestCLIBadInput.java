@@ -342,12 +342,17 @@ public class TestCLIBadInput {
 
   /** A 200-point series as one value per line, or as a UCR row, with value {@code bad} at 5. */
   private static String seriesText(boolean ucr, String bad) {
+    return seriesText(ucr, 5, bad);
+  }
+
+  /** As above, with the values {@code bad} from position {@code at} on. */
+  private static String seriesText(boolean ucr, int at, String... bad) {
     StringBuilder sb = new StringBuilder();
     if (ucr) {
       sb.append("1");
     }
     for (int i = 0; i < 200; i++) {
-      String v = 5 == i ? bad : String.valueOf(Math.sin(i / 7.0));
+      String v = i >= at && i < at + bad.length ? bad[i - at] : String.valueOf(Math.sin(i / 7.0));
       sb.append(ucr ? " " : "").append(v).append(ucr ? "" : "\n");
     }
     return sb.append(ucr ? "\n" : "").toString();
@@ -376,6 +381,30 @@ public class TestCLIBadInput {
         assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
         assertFalse(what + " wrote output", out.exists());
       }
+    }
+  }
+
+  @Test
+  public void testOverflowingFillIsAnErrorLine() throws Exception {
+    // 1.7e308, NaN, -1.7e308 at 4 to 6: the fill at 5 overflows to -Infinity (ruling of
+    // 2026-12-06); before, the run went on with it
+    Class<?>[] mains = { SAXCLIConverter.class, TSBitmapPrinter.class, UCRdataBitmapPrinter.class };
+    for (Class<?> main : mains) {
+      Path dir = Files.createTempDirectory("jmotif-cli");
+      File out = dir.resolve("out.txt").toFile();
+      boolean ucr = UCRdataBitmapPrinter.class == main;
+      Path data = dir.resolve(ucr ? "overflow_TRAIN" : "overflow.txt");
+      Files.writeString(data, seriesText(ucr, 4, "1.7e308", "NaN", "-1.7e308"));
+      List<String> args = new ArrayList<String>(Arrays.asList("-d", data.toString(), "-o",
+          out.getPath(), "-w", "30", "-p", "4", "-a", "4"));
+      if (SAXCLIConverter.class != main) {
+        args.addAll(Arrays.asList("-b", dir.resolve("chart.png").toString()));
+      }
+      Run run = run(dir, main, args.toArray(new String[args.size()]));
+      String what = main.getSimpleName() + " with an overflowing fill";
+      assertUsageError(what, run, "series must be finite, got -Inf at index 5");
+      assertEquals(what + " exit code", 246, run.exitCode.intValue() & 0xFF);
+      assertFalse(what + " wrote output", out.exists());
     }
   }
 

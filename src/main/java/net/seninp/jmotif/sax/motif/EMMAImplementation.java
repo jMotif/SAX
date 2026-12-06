@@ -45,9 +45,9 @@ public class EMMAImplementation {
    * @return motif's positions.
    * @throws Exception if error occurs.
    * @throws IllegalArgumentException if the threshold is 0, negative, NaN or infinite, if the
-   * series holds +Infinity or -Infinity, or if every value of the series is NaN
-   * (NaN values are imputed first, by
-   * {@link TSProcessor#interpolateNaN(double[])}).
+   * series holds +Infinity or -Infinity, if a filled NaN gap overflows to an infinity, or if every
+   * value of the series is NaN (NaN values are imputed first, by {@link
+   * TSProcessor#interpolateNaN(double[])}).
    */
   public static MotifRecord series2EMMAMotifs(double[] series, int motifSize, double range,
       int paaSize, int alphabetSize, double znormThreshold) throws Exception {

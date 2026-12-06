@@ -43,15 +43,15 @@ public class TestNormalAlphabetDistances {
     assertEquals("entries that differ from the cut gap, first: " + first, 0, differ);
   }
 
-  /** Entries as scripts/NormalCuts.py --distances prints them (scipy 1.18.1). */
+  /** Entries as scripts/NormalCuts.py --distances prints them (mpmath 1.4.1). */
   @Test
   public void testPinnedEntries() throws Exception {
     assertEquals(0.861454598590915, NA.getDistanceMatrix(3)[0][2], 0D);
     assertEquals(0.67448975019608171, NA.getDistanceMatrix(4)[0][2], 0D);
     assertEquals(1.3489795003921634, NA.getDistanceMatrix(4)[3][0], 0D);
     assertEquals(2.1231727991175147, NA.getDistanceMatrix(10)[1][9], 0D);
-    assertEquals(0.34707556538832846, NA.getDistanceMatrix(15)[4][7], 0D);
-    assertEquals(3.2897072539029448, NA.getDistanceMatrix(20)[0][19], 0D);
+    assertEquals(0.3470755653883284, NA.getDistanceMatrix(15)[4][7], 0D);
+    assertEquals(3.2897072539029453, NA.getDistanceMatrix(20)[0][19], 0D);
     assertEquals(0D, NA.getDistanceMatrix(20)[7][8], 0D);
   }
 

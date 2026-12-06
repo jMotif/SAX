@@ -173,6 +173,24 @@ public class TestDiscordEdgeCases {
     assertSameDiscords("k = Integer.MAX_VALUE", hs, bf);
   }
 
+  /**
+   * Finite values whose window sums overflow: with a stretch of 1e306 in a 600-point walk, 98
+   * windows of 50 have a NaN standard deviation. HOT-SAX's own distance must treat them as flat,
+   * as TSProcessor.znorm does, so that it agrees with brute force (SAXD2-3; with the test
+   * {@code sd < threshold} instead, HOT-SAX gave 46, 301 and 504).
+   */
+  @Test
+  public void testNaNStandardDeviationOnFiniteInput() throws Exception {
+    double[] s = randomWalk(600, 7);
+    Arrays.fill(s, 300, 400, 1e306);
+    DiscordRecords bf = BruteForceDiscordImplementation.series2BruteForceDiscords(s, 50, 3,
+        new LargeWindowAlgorithm(), THRESHOLD);
+    DiscordRecords hs = HOTSAXImplementation.series2Discords(s, 3, 50, 4, 4,
+        NumerosityReductionStrategy.NONE, THRESHOLD, new Random(1));
+    assertEquals(3, bf.getSize());
+    assertSameDiscords("1e306 stretch", bf, hs);
+  }
+
   /** HOT-SAX's precomputed window statistics must equal TSProcessor's, bit for bit. */
   @Test
   public void testWindowStatsMatchTSProcessor() {
