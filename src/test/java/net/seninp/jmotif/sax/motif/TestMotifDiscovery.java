@@ -55,6 +55,22 @@ public class TestMotifDiscovery {
   }
 
   /**
+   * EMMA sized its bucket map from pow(paa, alphabet) (the exponent swapped): PAA 8 and
+   * alphabet 10 asked for a 2^30-slot table and threw OutOfMemoryError at the 1 GB test heap.
+   * The map is now sized from the number of windows.
+   */
+  @Test
+  public void testEMMALargeAlphabetAndPaa() throws Exception {
+    java.util.Random r = new java.util.Random(3);
+    double[] s = new double[300];
+    for (int i = 0; i < s.length; i++) {
+      s[i] = Math.sin(2 * Math.PI * i / 50) + 0.05 * r.nextGaussian();
+    }
+    MotifRecord emma = EMMAImplementation.series2EMMAMotifs(s, 50, 2.0, 8, 10, ZNORM_THRESHOLD);
+    assertTrue("EMMA found no motif: " + emma, emma.getFrequency() >= 1);
+  }
+
+  /**
    * No candidate has a non-trivial match: brute force must return an empty motif, as EMMA does,
    * not throw NullPointerException (SAX-3).
    */

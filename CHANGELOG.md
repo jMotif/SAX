@@ -87,6 +87,27 @@ history kept in the README.
   was its index). The product is now computed in `long`. **Results change** only where it
   overflowed: the largest index is PAA size - 1, so positions change only where the series
   length times (PAA size - 1) exceeds 2^31 - 1; other inputs give the same positions.
+- **EMMA ran out of memory at larger PAA and alphabet sizes (SAXA2-1):** `series2EMMAMotifs`
+  sized its bucket map as `(int) Math.pow(paaSize, alphabetSize)`. Each window adds at most one
+  bucket, and the exponent was swapped besides (the number of words is `alphabetSize^paaSize`).
+  At PAA 8 and alphabet 10 the hint was 8^10 = 1.07e9, so the map allocated a 2^30-slot table
+  on the first word; at PAA 7 and alphabet 13, or PAA 4 and alphabet 20, the hint was capped at
+  `Integer.MAX_VALUE` with the same table. On a 300-point series with `-Xmx2g`, PAA 4 and 6 with
+  alphabet 10 returned and PAA 8 threw `OutOfMemoryError`, in 1.1.3, the first release with
+  EMMA (the hint came with f38e10c, 2018-01-07), and in 2.0.3. The map is now sized from the
+  number of windows (ruling of 2026-12-05). **Results change** in rare ties: EMMA visits
+  buckets of equal size in the map's iteration order, which depends on the table size, and a
+  motif with a single match keeps the first seed it meets (count and variance tie). A
+  comparison with master before this change ran 2,940 calls on valid input: the
+  `SAXProcessor` conversions, approximation distances and shingles, `ParallelSAXImplementation`,
+  HOT-SAX, brute-force discords and motifs, and EMMA, on four test series and six random walks
+  at seven settings (PAA 3 to 8, alphabet 3 to 20), plus EMMA on 30 random walks at ten PAA and
+  alphabet pairs, two windows and three ranges. Master ran with `-Xmx12g`, so that PAA 8 with
+  alphabet 10 completed. All results were byte-identical except the `DiscordRecords` values
+  changed on purpose (below) and 6 of the 1,940 EMMA calls. Those 6 had one match and
+  `paaSize^alphabetSize` above the number of windows; the motif moved to another pair (for
+  example `ecg0606_1.csv`, w = 120, PAA 4, alphabet 20, range 1.0: location 51 with the
+  match at 199 before, 23 with 468 now).
 
 ### Changed
 - **The z-normalization threshold must be > 0:** every public method that takes the

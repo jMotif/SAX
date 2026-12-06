@@ -53,8 +53,10 @@ public class EMMAImplementation {
     series = TSProcessor.interpolateNaN(series);
     MotifRecord res = new MotifRecord(-1, new ArrayList<Integer>());
 
+    // at most one bucket per window; the capacity hint only avoids rehashing
+    int windowsNum = Math.max(0, series.length - motifSize + 1);
     HashMap<String, ArrayList<Integer>> buckets = new HashMap<String, ArrayList<Integer>>(
-        (int) Math.pow(paaSize, alphabetSize));
+        (int) Math.min(Integer.MAX_VALUE / 2, windowsNum / 0.75D + 1));
 
     for (int i = 0; i <= (series.length - motifSize); i++) {
       String sax = String.valueOf(tp.ts2String(
