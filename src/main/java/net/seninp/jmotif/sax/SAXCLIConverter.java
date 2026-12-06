@@ -5,14 +5,12 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
 import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.jmotif.sax.datastructure.SAXRecords;
 import net.seninp.jmotif.sax.parallel.ParallelSAXImplementation;
-import net.seninp.util.StackTrace;
 
 /**
  * This implements a simple CLI tool for ad-hoc SAX discretization.
@@ -62,6 +60,9 @@ public final class SAXCLIConverter {
         NormalAlphabet na = new NormalAlphabet();
         checkSizes(SAXCLIParameters.SAX_PAA_SIZE, SAXCLIParameters.SAX_ALPHABET_SIZE,
             na.getMaxSize());
+        // and a missing input or an unwritable output before reading or writing anything
+        CLIFiles.checkInput(SAXCLIParameters.IN_FILE);
+        CLIFiles.checkOutput(SAXCLIParameters.OUT_FILE, "output file");
 
         // get params printed
         //
@@ -139,9 +140,9 @@ public final class SAXCLIConverter {
       System.exit(-10);
     }
     catch (IOException | SAXException e) {
-      System.err.println("error occured while parsing parameters " + Arrays.toString(args) + CR
-          + StackTrace.toString(e));
-      System.exit(-1);
+      // an input or output file the run cannot use: one error line, no usage, no stack trace
+      System.err.println("Error: " + e.getMessage());
+      System.exit(-10);
     }
 
   }

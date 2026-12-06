@@ -180,9 +180,9 @@ history kept in the README.
   (exit 1) now give the `Error:` line too: `-p 0`, which failed in the heat map, and UCR
   data with a non-numeric value (`NumberFormatException`, `Error: For input string:
   "abc"`). For an option value that does not parse, see the next entry; for the inputs
-  `SAXCLIConverter` now also checks, see "More command-line checks" below. In the bitmap
-  printers a window longer than the series or an unknown alphabet size still ends in a stack
-  trace.
+  `SAXCLIConverter` now also checks, see "More command-line checks" below. For a window longer
+  than the series or an unknown alphabet size in the bitmap printers, see "Command-line file
+  errors" below.
 - **Unknown options, `--help` and `-p 0` in the command-line tools:** `SAXCLIConverter`,
   `TSBitmapPrinter` and `UCRdataBitmapPrinter` put every argument they did not recognise into
   an unused list. A stray word has been ignored since the bitmap printers were added (0.3.0;
@@ -380,6 +380,22 @@ history kept in the README.
   for such a count; HOT-SAX returned none for 0 and threw `IllegalArgumentException: Illegal
   initial capacity: -10` for -1 at w = 10 (its visit registry was sized as the window times the
   count). **Callers that pass 0 now get an exception** instead of an empty result.
+- **Command-line file errors (ruling of 2026-12-06):** `SAXCLIConverter`, `TSBitmapPrinter`
+  and `UCRdataBitmapPrinter` now check their files after the option checks and before they read
+  or write anything: the input must exist, be a file and be readable, and `-o` and `-b` must be
+  writable files or new files in a writable directory. A file that fails gives one line on
+  stderr, without the usage, and exit -10 (246 on Linux), for example `Error: cannot read input
+  file data.txt: no such file`, `Error: cannot read input file data.txt: permission denied` or
+  `Error: cannot write output file /data/out/x.txt: no such directory /data/out`. Before, a
+  missing input or an unwritable `-o` ended in a stack trace: exit 255 from the converter,
+  after `error occured while parsing parameters [...]`, and exit 1 from the printers. An
+  unwritable `-b` made the printers write the `-o` file and then fail; now neither file is
+  written. `TSBitmapPrinter` draws a bitmap only for 16 or 64 shingles, so it checks `-b` only
+  then, and a run with other counts still succeeds with any `-b`. The same one-line error now
+  covers the other failures after parsing: in the bitmap printers an alphabet size without cuts
+  (`Error: Invalid alphabet size.`) and a window longer than the series, which ended in a
+  stack trace with exit 1. A `-b` name without an extension is still rejected only when the
+  bitmap is drawn, after `-o` is written (`Error: Illegal filename, no extension used.`).
 
 ### Build
 - **Version:** master is now `2.0.4-SNAPSHOT`. It carried the released version `2.0.3`

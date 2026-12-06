@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
+import net.seninp.jmotif.sax.CLIFiles;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
@@ -69,6 +70,11 @@ public class UCRdataBitmapPrinter {
       System.err.print(usage);
       System.exit(-10);
     }
+    catch (IOException | SAXException e) {
+      // an input or output file the run cannot use: one error line, no usage, no stack trace
+      System.err.println("Error: " + e.getMessage());
+      System.exit(-10);
+    }
   }
 
   private static void convert(JCommander jct, BitmapParameters params, String[] args)
@@ -90,6 +96,12 @@ public class UCRdataBitmapPrinter {
       BitmapParameters.checkPaaSize(BitmapParameters.SAX_PAA_SIZE);
       BitmapParameters.checkShingleSize(BitmapParameters.SHINGLE_SIZE,
           BitmapParameters.SAX_PAA_SIZE);
+      // and a missing input or an unwritable output before reading or writing anything
+      CLIFiles.checkInput(BitmapParameters.IN_FILE);
+      CLIFiles.checkOutput(BitmapParameters.OUT_FILE, "output file");
+      if (null != BitmapParameters.BITMAP_FILE) {
+        CLIFiles.checkOutput(BitmapParameters.BITMAP_FILE, "bitmap file");
+      }
 
       // get params printed
       //
