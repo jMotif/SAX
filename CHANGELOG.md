@@ -3,7 +3,7 @@
 All notable changes to jmotif-sax are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 Dates are those of the release tags. The entries before 2.0.0 summarize the release
-history kept in the README.
+history the README held until December 2026.
 
 ## [Unreleased]
 
@@ -22,7 +22,7 @@ history kept in the README.
   windows change, almost always downward (#47).
 - **Breakpoints:** `NormalAlphabet.getCuts` returns the correctly rounded normal quantiles. A
   letter changes where a PAA value lies between an old and a new cut: 3 letters in 1.7
-  million windows searched. jmotif-R 1.4.0 and saxpy 2.2.0 (to be released) hard-code the same
+  million windows searched. jmotif-R 1.4.0 and saxpy 2.2.0 hard-code the same
   doubles (#53, #55).
 - **Central lines and MINDIST tables:** `getCentralCuts` returns the correctly rounded
   quantiles, so `approximationDistanceAlphabet` moves by about 1e-15. `getDistanceMatrix` is
@@ -109,6 +109,8 @@ Audit evidence, with numbers and reproductions: <https://github.com/jMotif/SAX/b
 
 ## [2.0.3] — 2026-12-03
 
+No public API changes.
+
 ### Fixed
 - **Discords:** HOT-SAX and brute-force search now consider the last window (start
   `n - w`); it was skipped as a candidate and as a nearest neighbour, so a discord at
@@ -152,6 +154,16 @@ Stack alignment release: depends on the 2.0.0 cross-implementation convention se
 (population z-norm, fractional PAA, on-breakpoint symbol above the cut, z-normed discord
 distance, lowest-index tie-break). Published to Maven Central.
 
+### Changed
+- **Parallel SAX** reuses its worker pool across `process()` calls and has `shutdown()`.
+- **Errors:** parallel SAX throws `SAXException` on interruption, worker failure or timeout;
+  it returned null or partial results.
+- **API:** new `HOTSAXImplementation.series2Discords` overload that takes a `Random`; the
+  deprecated `series2DiscordsDeprecated` is removed.
+- **Build:** tighter Maven dependency scopes; JaCoCo 0.8.15.
+- Cross-implementation checks live in
+  [jmotif-conformance](https://github.com/jMotif/jmotif-conformance).
+
 ## [2.0.0] — 2026-06-26
 
 First release of the aligned 2.x line. See git tag `jmotif-sax-2.0.0` and the
@@ -160,6 +172,21 @@ behavioral details shared with saxpy and jmotif-R.
 
 (This entry was dated 2026-06-30, the day the GitHub release page was created; the tag
 and the Maven Central upload are dated 2026-06-26.)
+
+### Changed
+- **Java 21:** the build targets Java 21 (was Java 8); consumers need JDK 21 or newer.
+  Plugins refreshed (compiler 3.13, surefire 3.2.5, JaCoCo 0.8.13), SLF4J 2.0.9 and
+  Logback 1.3.14, and the CI and publish workflows run on Java 21 and 25.
+- **z-normalization** uses the population standard deviation (divide by `n`), as saxpy
+  does; SAX words for values close to a breakpoint may differ from earlier releases.
+- **Discords:** HOT-SAX and brute-force search compute distances on z-normalized
+  subsequences, break ties by the lowest index, and exclude the trivial-match neighborhood
+  of `±(windowSize - 1)`; discord positions and distances may differ from earlier releases.
+
+### Fixed
+- **EMMA:** removed an unsound early stop; ties are broken deterministically.
+- **Parallel SAX:** fixed an order-dependent seam merge and a crash with one thread; the
+  result matches the single-threaded conversion.
 
 ## [1.2.0] — 2021-12-28
 
